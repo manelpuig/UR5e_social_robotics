@@ -120,13 +120,35 @@ docker compose up -d
 In Teacher container terminal, build the repository with the virtual environment's Python:
 
 ```bash
-.venv-humble/bin/python /usr/bin/colcon build --base-paths src
+.venv-humble/bin/python /usr/bin/colcon build
 ```
 
-Both executable headers should point to `/root/UR5e_social_robotics/.venv-humble/bin/python`. Activating the virtual environment alone does not change the interpreter recorded in previously built executables.
+Verify in container **.bashrc** to have:
+    ```python
+    # ROS 2 Humble
+    source /opt/ros/humble/setup.bash
+    source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
 
-Prepare each new terminal as described in the Docker guide, including sourcing
-`install/setup.bash` after the build and activating the virtual environment.
+    # Project workspace
+    if [ -f /root/UR5e_social_robotics/install/setup.bash ]; then
+        source /root/UR5e_social_robotics/install/setup.bash
+    fi
+
+    # Python virtual environment for ROS HRI and YOLO
+    if [ -f /root/UR5e_social_robotics/.venv-humble/bin/activate ]; then
+        source /root/UR5e_social_robotics/.venv-humble/bin/activate
+    fi
+
+    # CYCLONEDDS identification
+    if hostname -I 2>/dev/null | grep -Fqw '192.168.1.5'; then
+        echo "Interfície del laboratori detectada; mantinc la configuració DDS"
+    else
+        unset CYCLONEDDS_URI
+        echo "No es detecta la IP del laboratori; s'utilitzarà la selecció automàtica de CycloneDDS"
+    fi
+
+    cd /root/UR5e_social_robotics
+    ```
 
 ### Start the Orbbec Gemini 2
 

@@ -196,6 +196,14 @@ In Host VScode you can `attach VScode`.
         source /root/UR5e_social_robotics/.venv-humble/bin/activate
     fi
 
+    # CYCLONEDDS identification
+    if hostname -I 2>/dev/null | grep -Fqw '192.168.1.5'; then
+        echo "Interfície del laboratori detectada; mantinc la configuració DDS"
+    else
+        unset CYCLONEDDS_URI
+        echo "No es detecta la IP del laboratori; s'utilitzarà la selecció automàtica de CycloneDDS"
+    fi
+
     cd /root/UR5e_social_robotics
     ```
 For Windows, a working Python environment alone does not establish access to
