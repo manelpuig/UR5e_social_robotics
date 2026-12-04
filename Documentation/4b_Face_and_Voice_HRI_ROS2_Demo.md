@@ -141,10 +141,10 @@ Verify in container **.bashrc** to have:
 
     # CYCLONEDDS identification
     if hostname -I 2>/dev/null | grep -Fqw '192.168.1.5'; then
-        echo "Lab. Inerface 192.168.1.5 detected. We keep DDS configuration"
+        echo "Lab. Interface 192.168.1.5 detected. We keep DDS configuration"
     else
         unset CYCLONEDDS_URI
-        echo "No Lab. Inerface detected. We use the automatic DDS configuration"
+        echo "No Lab. Interface detected. We use the automatic DDS configuration"
     fi
 
     cd /root/UR5e_social_robotics
@@ -373,7 +373,9 @@ from above.
 
 ### Run with fake hardware
 
-Use the verified device values in place of the USB webcam and audio examples:
+Use the verified camera and audio settings for your setup.
+
+**USB webcam and USB audio output**
 
 ```bash
 ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
@@ -383,8 +385,18 @@ ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
   speaker_device:=plughw:CARD=Device,DEV=0 speech_voice:=en-gb
 ```
 
-For the Orbbec, replace `camera_index` with `image_topic:=/camera/color/image_raw`.
-Add `start_orbbec:=true` if its driver is not already running.
+**Orbbec Gemini 2 and Jabra speakerphone**
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  enable_hri:=true authorised_user:=Manel.png \
+  use_fake_hardware:=true execute:=false \
+  start_orbbec:=true image_topic:=/camera/color/image_raw \
+  microphone_index:=6 \
+  speaker_device:=plughw:CARD=USB,DEV=0 speech_voice:=en-gb
+```
+
+Set `start_orbbec:=false` if the camera driver is already publishing the image topic.
 
 After face authorisation and once MoveIt is ready, say **robot handshake** or
 **robot give me five**. The spoken command selects the installed MoveIt YAML.
@@ -425,3 +437,60 @@ ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake'}"
 Use `publish_table_tf:=false` if another node already publishes the `table`
 transform. The gesture launch also accepts an absolute YAML path for
 `gesture_file`.
+
+## Execute on the real UR5e
+
+For the `ur5e_gesture_control` demo, stop the fake-hardware launch and continue
+only with instructor approval. Use the real robot's IP address and load and
+start the **External Control** program on the teach pendant.
+
+### With HRI enabled
+
+Replace the example IP and device values with the ones for your setup.
+
+**USB webcam and USB audio output**
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  use_fake_hardware:=false execute:=true robot_ip:=192.168.0.20 \
+  enable_hri:=true authorised_user:=Manel.png \
+  camera_index:=0 microphone_index:=0 \
+  speaker_device:=plughw:CARD=Device,DEV=0 speech_voice:=en-gb
+```
+
+**Orbbec Gemini 2 and Jabra speakerphone**
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  use_fake_hardware:=false execute:=true robot_ip:=192.168.0.20 \
+  enable_hri:=true authorised_user:=Manel.png \
+  start_orbbec:=true image_topic:=/camera/color/image_raw \
+  microphone_index:=6 \
+  speaker_device:=plughw:CARD=USB,DEV=0 speech_voice:=en-gb
+```
+
+Set `start_orbbec:=false` if the camera driver is already running. Once MoveIt
+is ready and the face is authorised, say **robot handshake** or **robot give me
+five**.
+
+### With HRI disabled
+
+In the first prepared terminal, start the driver, MoveIt/RViz and the gesture
+manager. The gesture manager waits for a ROS 2 command.
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  use_fake_hardware:=false execute:=true robot_ip:=192.168.0.20 \
+  enable_hri:=false
+```
+
+Once the driver and MoveIt are ready, open a second prepared terminal and
+publish the gesture:
+
+```bash
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake'}"
+```
+
+The gesture manager logs `Started handshake using handshake_moveit.yaml` in
+the first terminal. With `execute:=true`, the robot executes the gesture if
+planning succeeds. Use `execute:=false` for planning only.
