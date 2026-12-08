@@ -130,9 +130,11 @@ print('Ultralytics OK')"`. Then build the ROS workspace with this interpreter:
 source install/setup.bash
 ```
 
-For subsequent `docker exec -it pc_humble_ur5e bash` terminals, activate the
-environment and source the workspace as shown in the `.bashrc` example below.
-`docker exec` starts a new process and does not rerun the container entrypoint.
+Open subsequent terminals with `docker exec -it pc_humble_ur5e bash`.
+The entrypoint registers [the shared ROS environment script](ros_env.sh) in
+the container's `~/.bashrc` at startup. Each new interactive Bash terminal
+loads ROS 2 Humble, sources the workspace if built, activates
+`.venv-humble` if present, and opens in the project directory.
 
 The environment is visible in the host's repository directory, but is for the
 container only. It persists across
@@ -180,32 +182,16 @@ In Host VScode you can `attach VScode`.
 - The repository is mounted at `/root/UR5e_social_robotics`, and
   `.venv-humble` is stored inside that mounted repository.
 - Create and populate `.venv-humble` as described above before the first build.
-- Verify in container **.bashrc** to have:
-    ```bash
-    # ROS 2 Humble
-    source /opt/ros/humble/setup.bash
-    source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
 
-    # Project workspace
-    if [ -f /root/UR5e_social_robotics/install/setup.bash ]; then
-        source /root/UR5e_social_robotics/install/setup.bash
-    fi
+In a container terminal, run `printenv CYCLONEDDS_URI` to check the DDS profile.
+When the container sees `192.168.1.5`, it uses the profile set in Compose,
+or the teacher multicast profile if no URI was supplied. When the address
+is absent, the variable is unset and CycloneDDS selects an interface automatically.
 
-    # Python virtual environment for ROS HRI and YOLO
-    if [ -f /root/UR5e_social_robotics/.venv-humble/bin/activate ]; then
-        source /root/UR5e_social_robotics/.venv-humble/bin/activate
-    fi
+If you previously copied the ROS and DDS setup block into the container's
+`~/.bashrc`, remove that old block after the first restart with the updated
+entrypoint. Keep your own unrelated shell settings.
 
-    # CYCLONEDDS identification
-    if hostname -I 2>/dev/null | grep -Fqw '192.168.1.5'; then
-        echo "Interfície del laboratori detectada; mantinc la configuració DDS"
-    else
-        unset CYCLONEDDS_URI
-        echo "No es detecta la IP del laboratori; s'utilitzarà la selecció automàtica de CycloneDDS"
-    fi
-
-    cd /root/UR5e_social_robotics
-    ```
 For Windows, a working Python environment alone does not establish access to
 the camera, audio devices, graphical display or robot network; validate those
 separately for your Docker Desktop configuration.

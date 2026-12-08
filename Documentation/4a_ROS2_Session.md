@@ -136,21 +136,14 @@ chmod +x entrypoint_pc.sh
 docker compose up -d
 ```
 
-Add in `.bashrc` the lines:
+Open a Teacher container terminal and select the student group's ROS domain:
 
 ```bash
-source /opt/ros/humble/setup.bash
-source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
-# Activate the venv-humble only if it is necessary
-#source ~/UR5e_social_robotics/.venv-humble/bin/activate
-if [ -f ~/UR5e_social_robotics/install/setup.bash ]; then
-    source ~/UR5e_social_robotics/install/setup.bash
-fi
-cd UR5e_social_robotics
-export ROS_DOMAIN_ID=1 # Use the group number you want to control ur5e
-export ROS_LOCALHOST_ONLY=0
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+docker exec -it pc_humble_ur5e bash
+export ROS_DOMAIN_ID=1 # Use the student group number
 ```
+
+The terminal loads the shared ROS and DDS environment automatically.
 
 ## 2. Send `<motion_name>.yaml` to the Teacher PC
 
