@@ -164,46 +164,38 @@ the plan in RViz and the runner status in the terminal.
 ros2 launch social_robot_behaviors gesture_behavior.launch.py execute:=false
 ```
 
-**Terminal 4 — Face verification**
+**Terminal 4 - Publish motion**
 
-The face node plays the greeting and spoken feedback. Set
-`HRI_SPEAKER_DEVICE` and `HRI_SPEECH_VOICE` on this command to override its
-playback defaults. The example uses the Orbbec RGB topic and Jabra speaker.
-For a USB webcam, omit `image_topic` and set `camera_index`.
-
+To test a motion, you can first publish it to `/social_behavior` topic
 ```bash
-HRI_SPEAKER_DEVICE=plughw:CARD=USB,DEV=0 HRI_SPEECH_VOICE=en-gb \
-  ros2 run social_robot_hri face_verification_node --ros-args \
-  -p authorised_user:=Manel.png -p image_topic:=/camera/color/image_raw
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake'}"
 ```
 
-**Terminal 5 — Voice transcription (microphone input)**
+**Terminal 5 - Test HRI**
 
+To test a HRI, you can launch for USBcam:
 ```bash
-ros2 run social_robot_hri voice_node --ros-args -p microphone_index:=6
+ros2 launch social_robot_hri face_voice_hri.launch.py \
+  authorised_user:=Manel.png \
+  camera_index:=0 microphone_index:=0 \
+  speaker_device:=plughw:CARD=Device,DEV=0 speech_voice:=en-gb
 ```
-
-**Terminal 6 — Voice interpretation**
-
+If you are using a Gemini2 3D camera:
+- Start the Gemini2 driver first
 ```bash
-ros2 run social_robot_hri voice_interpreter_node --ros-args \
-  -p activation_word:=robot -p output_topic:=/social_behavior/request \
-  -p speech_feedback:=true
+ros2 launch orbbec_camera gemini2.launch.py \
+  color_width:=640 color_height:=480 color_fps:=15 \
+  depth_width:=640 depth_height:=400 depth_fps:=15 \
+  depth_registration:=true enable_point_cloud:=false enable_ir:=false
 ```
-
-1. Show an unrecognised face and say **robot handshake**. Observe the
-   transcript and parsed request. Check that the gesture manager does not
-   receive a gesture while the face is unrecognised.
-2. Show the authorised face. Check that the face node reports authorisation,
-   then say **robot handshake** again. Check the runner logs and the plan.
-   Authorisation applies for the rest of the face node's session.
-3. Restart the gesture manager with `execute:=true` while keeping the driver
-   on fake hardware. Repeat the command and observe the simulated motion in
-   RViz. Repeat for **robot give me five** if it is part of the demo.
-
-Use `ros2 topic echo` on the three topics above to follow a command between
-nodes. The result topic `/social_behavior/result` reports the gesture name.
-Use the runner logs to check whether planning and execution succeeded.
+- Launch the HRI
+```bash
+ros2 launch social_robot_hri face_voice_hri.launch.py \
+  authorised_user:=Manel.png \
+  image_topic:=/camera/color/image_raw \
+  microphone_index:=6 \
+  speaker_device:=plughw:CARD=USB,DEV=0 speech_voice:=en-gb
+```
 
 ## 3. Repeat with the real UR5e
 
@@ -224,10 +216,43 @@ controls for an immediate stop.
 ## 4. Run the integrated launch
 
 Stop the nodes started in the separate terminals before running the integrated
-launch. Start it with fake hardware for the final demonstration. It starts
-the UR driver, MoveIt/RViz, the gesture manager and the face and voice nodes
-when `enable_hri:=true`. With `start_orbbec:=true`, it also starts the
-Orbbec driver. Use `start_orbbec:=false` if that driver is already publishing.
+launch. The integrated launch starts the UR driver, MoveIt/RViz and the gesture
+manager in both modes. The examples below use fake hardware so you can see the
+simulated motion in RViz. Use `execute:=false` for planning only.
+
+### Without HRI (`enable_hri:=false`)
+
+This mode works with either camera setup and requires no camera or audio device.
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  use_fake_hardware:=true execute:=true \
+  enable_hri:=false
+```
+
+Once MoveIt and the gesture manager are ready, publish the gesture directly
+to `/social_behavior` from another prepared terminal.
+
+```bash
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake'}"
+```
+
+### With HRI (`enable_hri:=true`)
+
+Stop the previous integrated launch with Ctrl+C, then run one of the commands
+below. This mode also starts face verification, voice transcription and voice
+interpretation. Use the microphone index and ALSA playback device you verified
+earlier.
+
+**USB webcam and USB audio output**
+
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  use_fake_hardware:=true execute:=true \
+  enable_hri:=true authorised_user:=Manel.png \
+  camera_index:=0 microphone_index:=0 \
+  speaker_device:=plughw:CARD=Device,DEV=0 speech_voice:=en-gb
+```
 
 **Orbbec Gemini 2 and Jabra speakerphone**
 
@@ -240,17 +265,13 @@ ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
   speaker_device:=plughw:CARD=USB,DEV=0 speech_voice:=en-gb
 ```
 
-**USB webcam and USB audio output**
+Set `start_orbbec:=false` if the Gemini 2 driver is already publishing.
 
-```bash
-ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
-  use_fake_hardware:=true execute:=true \
-  enable_hri:=true authorised_user:=Manel.png \
-  camera_index:=0 microphone_index:=0 \
-  speaker_device:=plughw:CARD=Device,DEV=0 speech_voice:=en-gb
-```
+With either camera, show the authorised face, wait for the greeting to finish,
+then say **robot handshake**. The face node forwards the authorised command to
+`/social_behavior`.
 
-Use `execute:=false` for planning only. For a later supervised real-robot
+For a later supervised real-robot
 trial with the integrated launch, use the same hardware checks as in
 [the separate-terminal trial](#3-repeat-with-the-real-ur5e) and set
 `use_fake_hardware:=false` and `robot_ip` to the real robot's address.
@@ -258,6 +279,7 @@ In the integrated launch, ending the face session also shuts down the nodes
 started by that launch.
 
 For a custom motion, add the YAML under `src/ur5e_gesture_control/motions`,
-rebuild and source the workspace, pass its filename as `gesture_file`, and
+rebuild and source the workspace, then pass its filename as `gesture_file`.
+With HRI disabled, publish `my_gesture` as the message data. With HRI enabled,
 say **robot my gesture**. See the [gesture control README](../src/ur5e_gesture_control/README.md)
 for the YAML format and planning scene.
