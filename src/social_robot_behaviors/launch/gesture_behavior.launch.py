@@ -31,7 +31,7 @@ def gesture_manager(context):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('gesture_file', default_value='handshake_moveit.yaml',
+        DeclareLaunchArgument('gesture_file', default_value='my_gesture_moveit.yaml',
                               description='Gesture name or absolute YAML path'),
         DeclareLaunchArgument('execute', default_value='false'),
         DeclareLaunchArgument('publish_table_tf', default_value='true'),

@@ -215,6 +215,48 @@ controls for an immediate stop.
 
 ## 4. Run the integrated launch
 
+### What the integrated launch starts
+
+`face_voice_gesture_hri.launch.py` brings the separate-terminal workflow
+together in one launch file. It always starts the following components, in
+this order:
+
+1. `ur_robot_driver/ur_control.launch.py` for the UR5e driver (real or fake
+   hardware). RViz is disabled in this included launch so that it cannot
+   override the RViz setting below.
+2. `ur_moveit_config/ur_moveit.launch.py` for MoveIt 2 and, optionally, RViz.
+3. `social_robot_behaviors/gesture_behavior.launch.py` for the selected
+   gesture. The launch resolves `gesture_file` in
+   `ur5e_gesture_control/motions`; a gesture name without `.yaml` is accepted.
+
+When `enable_hri:=true`, it additionally starts `voice_node`,
+`voice_interpreter_node`, and `face_verification_node`. If
+`start_orbbec:=true`, it also includes `orbbec_camera/gemini2.launch.py`.
+The face-verification node receives voice requests on
+`/social_behavior/request` and, after authorisation, publishes approved gestures to
+`/social_behavior`. When that face session exits, the integrated launch shuts
+down all of the nodes it started.
+
+### Available launch parameters
+
+| Parameter | Default | Purpose |
+| --- | --- | --- |
+| `authorised_user` | empty | Filename of the reference image for face verification. |
+| `gesture_file` | `my_gesture_moveit.yaml` | YAML used for `my_gesture`: a gesture name or filename in `ur5e_gesture_control/motions`. Paths are not accepted. |
+| `enable_hri` | `false` | Start the voice and face HRI nodes. |
+| `launch_rviz` | `true` | Start RViz through the MoveIt launch. |
+| `use_fake_hardware` | `true` | Use simulated UR hardware; set to `false` only for a supervised real-robot trial. |
+| `execute` | `false` | Execute the selected gesture; leave `false` for planning-only mode. |
+| `activation_word` | `robot` | Required first word for a recognised voice command. |
+| `robot_ip` | `192.168.0.20` | IP address passed to the UR driver. |
+| `start_orbbec` | `false` | Start the Orbbec Gemini 2 driver inside this launch. |
+| `image_topic` | empty | ROS image topic for face verification. Leave empty to use the local OpenCV camera. |
+| `camera_index` | `0` | Local OpenCV camera index used when `image_topic` is empty. |
+| `microphone_index` | `-1` | Audio-input index passed to `voice_node`. |
+| `speaker_device` | `default` | ALSA device exported as `HRI_SPEAKER_DEVICE` for speech feedback. |
+| `speech_voice` | `en-us+f3` | Voice exported as `HRI_SPEECH_VOICE` for speech feedback. |
+| `publish_table_tf` | `true` | Forwarded to the gesture launch to publish the table transform. |
+
 Stop the nodes started in the separate terminals before running the integrated
 launch. The integrated launch starts the UR driver, MoveIt/RViz and the gesture
 manager in both modes. The examples below use fake hardware so you can see the
@@ -278,8 +320,12 @@ trial with the integrated launch, use the same hardware checks as in
 In the integrated launch, ending the face session also shuts down the nodes
 started by that launch.
 
-For a custom motion, add the YAML under `src/ur5e_gesture_control/motions`,
-rebuild and source the workspace, then pass its filename as `gesture_file`.
+For a custom motion, edit the template
+[`my_gesture_moveit.yaml`](../src/ur5e_gesture_control/motions/my_gesture_moveit.yaml),
+which initially copies the handshake motion. Rebuild and source the workspace
+after editing it. Alternatively, add another YAML under
+`src/ur5e_gesture_control/motions` and pass its filename as `gesture_file`.
 With HRI disabled, publish `my_gesture` as the message data. With HRI enabled,
-say **robot my gesture**. See the [gesture control README](../src/ur5e_gesture_control/README.md)
+say **robot my gesture**. The gesture is planned with `execute:=false` and
+executed with `execute:=true`. See the [gesture control README](../src/ur5e_gesture_control/README.md)
 for the YAML format and planning scene.
