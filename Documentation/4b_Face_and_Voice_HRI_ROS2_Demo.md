@@ -1,11 +1,24 @@
 # Face and Voice HRI Demo with ROS 2
 
-In this demonstration, the student works on the Teacher PC beside the UR5e
-with a dedicated `user` account and a persistent ROS 2 workspace for a six-month
-TFG. Start the nodes separately in simulation, repeat an approved gesture on
-the real robot, then run the integrated launch.
+Let's now add a proper Human Robot Interface (HRI) to the previous Lab session!
 
-The [ROS 2 lab session](4a_ROS2_Session.md) covers the client–server exercise.
+## Objective
+
+Execute a social motion using face verification and voice control:
+
+1. verify that the person is authorised;
+2. listen to a voice command;
+3. accept only commands that start with `robot`;
+4. execute the requested motion with ROS 2.
+
+The face is checked once when the HRI system starts. After authorisation, voice requests are enabled.
+
+
+## Architecture
+
+In this demonstration, the student works on the Teacher PC beside the UR5e with a dedicated `user` account without `sudo` and sets up its
+workspace and access to the camera and audio devices.
+
 
 ### Nodes and topics
 
@@ -23,65 +36,90 @@ flowchart TD
     Driver --> Robot[Fake hardware or real UR5e]
 ```
 
-## 1. Prepare the TFG workspace
+## 1. Prepare the workspace
 
-The instructor provisions the `user` account without `sudo` and sets up its
-workspace and access to the camera and audio devices. Use the same development
-workflow as the instructor's `biorob` account, with a separate checkout and
-build in the student's home directory. Keep the hardware configuration and
-the `biorob` workspace under the instructor's control.
+First of all, open `VScode` on Desktop folder and clone your repository:
+```bash
+cd ~/Desktop
+git clone https://github.com/username/UR5e_social_robotics.git
+```
+Launch the custom container designed for Ubuntu22 and ROS2 Humble:
+```bash
+cd ~/Desktop/UR5e_social_robotics\Documentation\Files\Docker
+xhost +local:root
+chmod +x entrypoint_pc.sh
+docker compose up
+```
+> See [Docker guide](Files/Docker/UB_Custom_Docker_container_ur5e.md) for detailed instructions
 
-Log in locally as `user` or open a **VS Code Remote - SSH** window from the
-Student PC as `user` on the Teacher PC. Open `~/UR5e_social_robotics` there.
-Commands in the remote terminal run on the Teacher PC, where the camera and
-audio devices are connected. For the demo, use the Teacher PC's local desktop
-to show RViz and the OpenCV face-verification window. An SSH terminal alone
-does not display those windows on the Student PC.
-
-Use native ROS 2 Humble or an instructor-provisioned container for `user`.
-See [native setup](Files/References/UR5e_ROS2_Setup.md) and the
-[Docker guide](Files/Docker/UB_Custom_Docker_container_ur5e.md) for workspace
-dependencies. A student container must use the student's workspace. Keep
-the system Docker socket and the instructor's privileged Compose setup under
-instructor control.
+First time, prepare the python virtual environment described on [native setup](Files/References/UR5e_ROS2_Setup.md).
 
 With `.venv-humble` prepared, build from the workspace root:
 
 ```bash
-source /opt/ros/humble/setup.bash
-source .venv-humble/bin/activate
-.venv-humble/bin/python /usr/bin/colcon build --base-paths src
+.venv-humble/bin/python /usr/bin/colcon build
 source install/setup.bash
 ```
 
-Use the same sourced workspace and `ROS_DOMAIN_ID` in all demo terminals.
-Stop any previous driver or demo that uses the same devices or ROS topics.
 Place the authorised participant's reference photo in
 `Documentation/Files/Camera&Microphone` and pass its filename as
 `authorised_user`. The examples use `Manel.png`.
 
 ### Check the camera and audio
 
-Use these commands in the same ROS 2 environment where the demo will run.
+Run these checks inside the same prepared ROS 2 container where you will run
+the HRI launch.
 
-- **Microphone.** Run the probe below and use the working index for
-  `microphone_index`. Say **robot give me five**, look for a `Transcription:`
-  line, then press Ctrl+C to release the microphone.
-- **Speaker.** Run `aplay -l` and test the device with the second command.
-  Use the working ALSA device for playback.
+#### **Microphone.**
+
+List the audio inputs and test the index beside your
+microphone. This example uses the webcam microphone at index `0`.
 
 ```bash
 python "Documentation/Files/Camera&Microphone/voice_transcription_node.py" --list-mics
 python "Documentation/Files/Camera&Microphone/voice_transcription_node.py" --mic 0
-espeak-ng --stdout 'Hello' | aplay -D plughw:CARD=USB,DEV=0
 ```
 
-For a **USB webcam**, run `v4l2-ctl --list-devices` and use the capture device
-number for `camera_index`, for example `0` for `/dev/video0`. Omit `image_topic`.
+Say **robot give me five** and check for a `Transcription:` line. Use the
+tested number as `microphone_index` and press Ctrl+C to release the microphone
+before starting HRI.
 
-For an **Orbbec Gemini 2**, start the
-[camera driver](Files/Camera%26Microphone/Gemini2_installation.md)
-in a dedicated terminal:
+#### **Speaker.**
+
+List playback devices with `aplay -l`. Install `alsa-utils` in
+the container if `aplay` is missing. Match the output to the physical
+connection. For example, if it lists card `1`, device `0`,
+test it with:
+
+```bash
+espeak-ng --stdout 'Hello Manel' | aplay -D 'plughw:1,0'
+```
+
+If you hear the prompt, use `speaker_device:=plughw:1,0`. You can also use
+the card ID shown by `aplay -l`, for example `plughw:CARD=Device,DEV=0` for
+a card with ID `Device` and device `0`.
+
+
+#### **Camera.**
+
+For a **USB webcam**, list the devices with:
+
+```bash
+v4l2-ctl --list-devices
+```
+
+If `v4l2-ctl` is missing, install the `v4l-utils` package in the container.
+Find the webcam's video capture device. If it lists several `/dev/videoN`
+entries, use `v4l2-ctl -d /dev/videoN --list-formats-ext` (replace `N` with
+the device number) to find one that lists video formats. Use that number as
+`camera_index`, for example `camera_index:=0` for `/dev/video0`, and omit
+`image_topic`.
+
+For the **Orbbec Gemini2**, skip this step if you are using a directly connected USB webcam with `camera_index`.
+
+For driver installation, see the [Orbbec Gemini 2 installation guide](Files/Camera%26Microphone/Gemini2_installation.md).
+
+In a dedicated Teacher container terminal, start the camera driver:
 
 ```bash
 ros2 launch orbbec_camera gemini2.launch.py \
@@ -90,8 +128,13 @@ ros2 launch orbbec_camera gemini2.launch.py \
   depth_registration:=true enable_point_cloud:=false enable_ir:=false
 ```
 
-Use the RGB topic as `image_topic`. Check the example topic with
-`ros2 topic hz /camera/color/image_raw`, then stop the check with Ctrl+C.
+Run `ros2 topic list -t`
+to find the colour topic of type `sensor_msgs/msg/Image` and use its name
+as `image_topic`. The usual topic is `/camera/color/image_raw`.
+
+A nonempty `image_topic` selects ROS images. An empty or omitted `image_topic` selects
+the local OpenCV camera using `camera_index`.
+
 
 ## 2. Run the components separately with fake hardware
 
