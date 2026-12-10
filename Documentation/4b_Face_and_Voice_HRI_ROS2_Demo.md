@@ -309,6 +309,15 @@ ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
 
 Set `start_orbbec:=false` if the Gemini 2 driver is already publishing.
 
+```bash
+ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
+  use_fake_hardware:=false execute:=true \
+  enable_hri:=true authorised_user:=Manel.png \
+  start_orbbec:=true image_topic:=/camera/color/image_raw \
+  microphone_index:=6 \
+  speaker_device:=plughw:CARD=USB,DEV=0 speech_voice:=en-gb
+```
+
 With either camera, show the authorised face, wait for the greeting to finish,
 then say **robot handshake**. The face node forwards the authorised command to
 `/social_behavior`.

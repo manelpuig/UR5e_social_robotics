@@ -1,12 +1,9 @@
 """Local face/voice demo with the gesture runner and optional Orbbec driver."""
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, GroupAction, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.events import Shutdown
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 from ament_index_python.packages import get_package_share_directory
 from pathlib import Path
@@ -38,7 +35,6 @@ def generate_launch_description():
             launch_arguments=arguments.items(), condition=condition)
 
     cfg = LaunchConfiguration
-    audio = {'HRI_SPEAKER_DEVICE': cfg('speaker_device'), 'HRI_SPEECH_VOICE': cfg('speech_voice')}
     return LaunchDescription([
         DeclareLaunchArgument('authorised_user', default_value=''),
         DeclareLaunchArgument('gesture_file', default_value='my_gesture_moveit.yaml',
@@ -64,16 +60,19 @@ def generate_launch_description():
         include('ur_moveit_config', 'ur_moveit.launch.py', {'ur_type': 'ur5e', 'launch_rviz': cfg('launch_rviz')}),
         OpaqueFunction(function=gesture_launch),
         GroupAction(condition=IfCondition(cfg('enable_hri')), actions=[
-        include('orbbec_camera', 'gemini2.launch.py', {}, IfCondition(cfg('start_orbbec'))),
-        Node(package='social_robot_hri', executable='voice_node', output='screen',
-             parameters=[{'microphone_index': ParameterValue(cfg('microphone_index'), value_type=int)}]),
-        Node(package='social_robot_hri', executable='voice_interpreter_node', output='screen',
-             parameters=[{'activation_word': ParameterValue(cfg('activation_word'), value_type=str),
-                          'output_topic': '/social_behavior/request', 'speech_feedback': True}]),
-        Node(package='social_robot_hri', executable='face_verification_node', output='screen', additional_env=audio,
-             on_exit=[EmitEvent(event=Shutdown(reason='Face and voice session ended'))],
-             parameters=[{'authorised_user': ParameterValue(cfg('authorised_user'), value_type=str),
-                          'camera_index': ParameterValue(cfg('camera_index'), value_type=int),
-                          'image_topic': ParameterValue(cfg('image_topic'), value_type=str)}]),
+            GroupAction(scoped=True, condition=IfCondition(cfg('start_orbbec')), actions=[
+                include('orbbec_camera', 'gemini2.launch.py', {
+                    'color_width': '640', 'color_height': '480', 'color_fps': '15',
+                    'depth_width': '640', 'depth_height': '400', 'depth_fps': '15',
+                    'depth_registration': 'true', 'enable_point_cloud': 'false',
+                    'enable_ir': 'false',
+                }),
+            ]),
+            include('social_robot_hri', 'face_voice_hri.launch.py', {
+                name: cfg(name) for name in (
+                    'authorised_user', 'activation_word', 'camera_index', 'image_topic',
+                    'microphone_index', 'speaker_device', 'speech_voice',
+                )
+            }),
         ]),
     ])
