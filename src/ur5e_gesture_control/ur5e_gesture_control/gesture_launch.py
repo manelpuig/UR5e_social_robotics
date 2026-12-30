@@ -21,7 +21,7 @@ def gesture_launch(executable, single_step=False):
                                 'step_name': ParameterValue(LaunchConfiguration('step_name'), value_type=str),
                                 'execute': ParameterValue(LaunchConfiguration('execute'), value_type=bool)}])
     return LaunchDescription([
-        DeclareLaunchArgument('sequence_file', default_value='handshake_moveit.yaml'),
+        DeclareLaunchArgument('sequence_file', default_value='handshake.yaml'),
         DeclareLaunchArgument('step_name') if single_step else DeclareLaunchArgument('step_name', default_value=''),
         DeclareLaunchArgument('execute', default_value='false'),
         DeclareLaunchArgument('publish_table_tf', default_value='true'),

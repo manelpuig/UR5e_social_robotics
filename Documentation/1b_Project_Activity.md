@@ -57,8 +57,8 @@ source install/setup.bash
 
 ## 4. Define your social movement
 
-Copy [handshake_moveit.yaml](../src/ur5e_gesture_control/motions/handshake_moveit.yaml)
-to `src/ur5e_gesture_control/motions/wave_moveit.yaml`. Choose a descriptive name for your gesture.
+Copy [handshake.yaml](../src/ur5e_gesture_control/motions/handshake.yaml)
+to `src/ur5e_gesture_control/motions/wave.yaml`. Choose a descriptive name for your gesture.
 Keep the `common` block and edit the ordered `steps`. Use millimetres for
 `target_xyz` and degrees for `target_rpy`. Select `moveJ`, `moveL` or `planned`
 for each step as described in [Session 4a](4a_ROS2_Session.md#define-your-social-movement).
@@ -106,8 +106,8 @@ ros2 run ur5e_gesture_control ur5e_gesture_client
 Send one command at a time. Wait for the client to report completion before sending the next.
 
 ```bash
-ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake_moveit'}"
-ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'give5_moveit'}"
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake'}"
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'give5'}"
 ```
 
 ![](./Images/ROS2Activity/init_pose.png)
@@ -117,10 +117,10 @@ Both supplied motions must run in RViz.
 Finally, send your motion:
 
 ```bash
-ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'wave_moveit'}"
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'wave'}"
 ```
 
-For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next request.
+For `wave.yaml`, send `wave`. Wait for completion before the next request.
 
 **Insert the video of simulated motion here!**
 
@@ -128,5 +128,5 @@ For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next 
 
 Update the Director's group GitHub repository with:
 
-- `UR5e_social_robotics/src/ur5e_gesture_control/motions/<motion_name>_moveit.yaml`;
+- `UR5e_social_robotics/src/ur5e_gesture_control/motions/<motion_name>.yaml`;
 - Inserted video of simulated motion.

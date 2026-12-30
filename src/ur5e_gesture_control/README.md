@@ -1,7 +1,30 @@
 # UR5e gesture control
 
-This ROS 2 Humble package runs YAML gestures independently of the classroom
-sequence server. See [handshake_moveit.yaml](motions/handshake_moveit.yaml).
+The classroom server (4a) and the local HRI manager (4b) both run gestures
+from [motions](motions/). Send `handshake` on `/social_behavior` to select
+[handshake.yaml](motions/handshake.yaml) in either session. Run one route at a time.
+
+| Gesture file | Purpose |
+| --- | --- |
+| [init.yaml](motions/init.yaml) | Reach the opening TCP pose using IK and moveJ |
+| [handshake.yaml](motions/handshake.yaml) | Handshake |
+| [give5.yaml](motions/give5.yaml) | High five |
+| [hello.yaml](motions/hello.yaml) | Greeting |
+| [my_gesture.yaml](motions/my_gesture.yaml) | Student template, initially a copy of the handshake |
+
+For 4a, the server resolves the file stem in its configured gestures directory.
+For 4b, the manager maps registered commands to installed files. Rebuild and
+source the workspace after changing installed gestures. The `my_gesture`
+command uses the launch argument `gesture_file`. Adding a YAML alone does
+not register a new voice command.
+
+To preview the initial pose with the fake driver and MoveIt running:
+
+```bash
+ros2 launch ur5e_gesture_control ur5e_gesture.launch.py sequence_file:=init.yaml execute:=false
+```
+
+This checks the moveJ endpoint only. The IK seed does not guarantee a unique joint configuration.
 
 | Motion type | Behavior |
 | --- | --- |
@@ -66,7 +89,7 @@ In terminal 5, preview the gesture without moving:
 
 ```bash
 ros2 launch ur5e_gesture_control ur5e_gesture.launch.py \
-  sequence_file:=handshake_moveit.yaml execute:=false publish_table_tf:=false
+  sequence_file:=handshake.yaml execute:=false publish_table_tf:=false
 ```
 
 Add `publish_table_tf:=false` to the **gesture launch command** whenever
@@ -84,7 +107,7 @@ To execute with fake hardware while `scene_table` is running:
 
 ```bash
 ros2 launch ur5e_gesture_control ur5e_gesture.launch.py \
-  sequence_file:=handshake_moveit.yaml execute:=true publish_table_tf:=false
+  sequence_file:=handshake.yaml execute:=true publish_table_tf:=false
 ```
 
 It replans; it does not execute the previously displayed preview. MoveJ is not

@@ -59,13 +59,13 @@ before working with both PCs in the [classroom](2_UR5e_Classroom_Architecture.md
 
 ## Define your social movement
 
-Copy `handshake_moveit.yaml` from [the example gestures](../src/ur5e_gesture_control/motions/)
-to `src/ur5e_gesture_control/motions/<motion_name>_moveit.yaml`. Use a lowercase name
+Copy `handshake.yaml` from [the example gestures](../src/ur5e_gesture_control/motions/)
+to `src/ur5e_gesture_control/motions/<motion_name>.yaml`. Use a lowercase name
 without spaces. ROS 2 looks up the filename using the requested motion name,
 without the `.yaml` extension.
 
 A gesture file has a `common` settings block and an ordered `steps` list. This
-example uses the opening pose from `handshake_moveit.yaml`.
+example uses the opening pose from `handshake.yaml`.
 
 ```yaml
 common:
@@ -158,14 +158,14 @@ colcon build --packages-up-to ur5e_gesture_control
 source install/setup.bash
 ```
 
-## 2. Send `<motion_name>_moveit.yaml` to the Teacher PC
+## 2. Send `<motion_name>.yaml` to the Teacher PC
 
 The Teacher server reads gestures from the Teacher workspace source directory.
 On the Student PC, copy the gesture file to that directory (change the group
-name and the Teacher username/path if required). This example uses `wave_moveit.yaml` and the Teacher's Desktop checkout mounted by Docker:
+name and the Teacher username/path if required). This example uses `wave.yaml` and the Teacher's Desktop checkout mounted by Docker:
 
 ```bash
-scp ~/UR5e_social_robotics/src/ur5e_gesture_control/motions/wave_moveit.yaml \
+scp ~/UR5e_social_robotics/src/ur5e_gesture_control/motions/wave.yaml \
   biorob@192.168.1.5:/home/biorob/Desktop/UR5e_social_robotics/src/ur5e_gesture_control/motions/
 ```
 
@@ -227,11 +227,11 @@ the Teacher service; it does not execute robot motion locally.
 
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake_moveit'}"
+  "{data: 'handshake'}"
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'give5_moveit'}"
+  "{data: 'give5'}"
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: '<motion_name>_moveit'}"
+  "{data: '<motion_name>'}"
 ```
 
 Wait for the client to report a completed gesture before sending the next one.

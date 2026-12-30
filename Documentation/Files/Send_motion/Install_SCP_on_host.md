@@ -39,7 +39,7 @@ The student PC needs Python 3 and the OpenSSH client, which provides both `ssh` 
    python3 Documentation/Files/Send_motion/send_social_motion.py
    ```
 
-4. At the `Nom del fitxer YAML:` prompt, enter the filename including its extension, for example `wave_moveit.yaml`. The script prints `Fitxer copiat correctament.` when the copy succeeds.
+4. At the `Nom del fitxer YAML:` prompt, enter the filename including its extension, for example `wave.yaml`. The script prints `Fitxer copiat correctament.` when the copy succeeds.
 
 ## Troubleshooting
 

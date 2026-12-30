@@ -341,20 +341,20 @@ handshake:
 cd ~/UR5e_social_robotics
 source install/setup.bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake_moveit'}"
+  "{data: 'handshake'}"
 ```
 
 Expected evidence:
 
-1. Student receives `/social_behavior` with `handshake_moveit`.
-2. Teacher receives `RunGesture(handshake_moveit)`.
-3. Teacher loads `handshake_moveit.yaml`.
+1. Student receives `/social_behavior` with `handshake`.
+2. Teacher receives `RunGesture(handshake)`.
+3. Teacher loads `handshake.yaml`.
 4. IK and fake trajectories finish successfully.
-5. Student logs `Gesture 'handshake_moveit' completed.`.
+5. Student logs `Gesture 'handshake' completed.`.
 
 ## 6. Test D: handshake with the real UR5e
 
-Perform this test only after Test C succeeds, with an approved `handshake_moveit.yaml`,
+Perform this test only after Test C succeeds, with an approved `handshake.yaml`,
 the instructor present, a clear workspace, reduced robot speed, and an
 accessible emergency stop. Student PCs never run the real driver or send direct
 controller commands.
@@ -408,11 +408,11 @@ ros2 run ur5e_gesture_control ur5e_gesture_client
 
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake_moveit'}"
+  "{data: 'handshake'}"
 ```
 
-The expected result is `Gesture 'handshake_moveit' completed.` on the Student and controlled
-execution of `handshake_moveit.yaml` under Teacher supervision. Stop immediately using
+The expected result is `Gesture 'handshake' completed.` on the Student and controlled
+execution of `handshake.yaml` under Teacher supervision. Stop immediately using
 the approved robot safety procedure if actual motion differs from the approved
 fake-hardware test.
 

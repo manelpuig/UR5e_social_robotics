@@ -11,9 +11,10 @@ from std_msgs.msg import String
 
 
 GESTURE_FILES = {
-    'handshake': 'handshake_moveit.yaml',
-    'give5': 'give5_moveit.yaml',
-    'hello': 'hello_moveit.yaml',
+    'init': 'init.yaml',
+    'handshake': 'handshake.yaml',
+    'give5': 'give5.yaml',
+    'hello': 'hello.yaml',
 }
 
 

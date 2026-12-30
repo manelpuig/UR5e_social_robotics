@@ -6,7 +6,7 @@ and HRI manager. Start only the fake driver and MoveIt 2 from
 
 ## Read the handshake
 
-Open [handshake_moveit.yaml](../../../src/ur5e_gesture_control/motions/handshake_moveit.yaml).
+Open [handshake.yaml](../../../src/ur5e_gesture_control/motions/handshake.yaml).
 Each step names its target pose and selects a strategy.
 
 | Step | Strategy | What to observe |
@@ -29,7 +29,7 @@ the second transform publisher when launching the gesture.
 
 ```bash
 ros2 launch ur5e_gesture_control ur5e_gesture.launch.py \
-  sequence_file:=handshake_moveit.yaml execute:=false publish_table_tf:=false
+  sequence_file:=handshake.yaml execute:=false publish_table_tf:=false
 ```
 
 The preview chains the predicted end states. For moveJ only the IK endpoint

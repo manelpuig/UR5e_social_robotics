@@ -37,7 +37,7 @@ def generate_launch_description():
     cfg = LaunchConfiguration
     return LaunchDescription([
         DeclareLaunchArgument('authorised_user', default_value=''),
-        DeclareLaunchArgument('gesture_file', default_value='my_gesture_moveit.yaml',
+        DeclareLaunchArgument('gesture_file', default_value='my_gesture.yaml',
                               description='Gesture name or YAML filename in ur5e_gesture_control/motions'),
         DeclareLaunchArgument('enable_hri', default_value='false'),
         DeclareLaunchArgument('launch_rviz', default_value='true'),

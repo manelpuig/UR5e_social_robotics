@@ -26,10 +26,6 @@ setup(
             os.path.join("share", package_name, "config"),
             glob("config/*.yaml"),
         ),
-        (
-            os.path.join("share", package_name, "motions"),
-            glob("motions/*.yaml"),
-        ),
     ],
 
     install_requires=["setuptools"],

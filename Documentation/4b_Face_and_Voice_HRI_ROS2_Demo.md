@@ -24,7 +24,7 @@ workspace and access to the camera and audio devices.
 
 Stop the 4a client and server first. This demo runs locally on the Teacher PC.
 The manager listens on `/social_behavior` and starts `ur5e_gesture` directly.
-For example, send `handshake` here. In 4a the remote client expects `handshake_moveit`.
+Both 4a and 4b use `handshake` to select `handshake.yaml`.
 Use direct topic tests only with fake hardware because they bypass face verification.
 
 ```mermaid
@@ -247,7 +247,7 @@ down all of the nodes it started.
 | Parameter | Default | Purpose |
 | --- | --- | --- |
 | `authorised_user` | empty | Filename of the reference image for face verification. |
-| `gesture_file` | `my_gesture_moveit.yaml` | YAML used for `my_gesture`: a gesture name or filename in `ur5e_gesture_control/motions`. Paths are not accepted. |
+| `gesture_file` | `my_gesture.yaml` | YAML used for `my_gesture`: a gesture name or filename in `ur5e_gesture_control/motions`. Paths are not accepted. |
 | `enable_hri` | `false` | Start the voice and face HRI nodes. |
 | `launch_rviz` | `true` | Start RViz through the MoveIt launch. |
 | `use_fake_hardware` | `true` | Use simulated UR hardware; set to `false` only for a supervised real-robot trial. |
@@ -336,7 +336,7 @@ In the integrated launch, ending the face session also shuts down the nodes
 started by that launch.
 
 For a custom motion, edit the template
-[`my_gesture_moveit.yaml`](../src/ur5e_gesture_control/motions/my_gesture_moveit.yaml),
+[`my_gesture.yaml`](../src/ur5e_gesture_control/motions/my_gesture.yaml),
 which initially copies the handshake motion. Rebuild and source the workspace
 after editing it. Alternatively, add another YAML under
 `src/ur5e_gesture_control/motions` and pass its filename as `gesture_file`.
@@ -348,13 +348,13 @@ for the YAML format and planning scene.
 ## 5. Add a new motion with its own voice command
 
 The repository already includes the hello example. Use it as a template and avoid adding duplicate entries. In this example, **robot hello**
-triggers the command `hello`, which selects `hello_moveit.yaml`.
+triggers the command `hello`, which selects `hello.yaml`.
 
 ### Add the motion YAML
 
-Inspect [`hello_moveit.yaml`](../src/ur5e_gesture_control/motions/hello_moveit.yaml)
+Inspect [`hello.yaml`](../src/ur5e_gesture_control/motions/hello.yaml)
 in `src/ur5e_gesture_control/motions/`. For a new motion, copy
-`my_gesture_moveit.yaml` to a new filename and adapt the sequence using the
+`my_gesture.yaml` to a new filename and adapt the sequence using the
 [gesture control README](../src/ur5e_gesture_control/README.md).
 
 ### Register the filename in the gesture manager
@@ -364,7 +364,7 @@ Add an entry to the existing `GESTURE_FILES` dictionary in
 Use the filename without the directory.
 
 ```python
-'hello': 'hello_moveit.yaml',
+'hello': 'hello.yaml',
 ```
 
 ### Register the spoken phrases in the voice interpreter
@@ -391,7 +391,7 @@ Restart the [integrated launch](#4-run-the-integrated-launch) with
 `enable_hri:=true`, `use_fake_hardware:=true` and `execute:=false` to test
 planning. Show the authorised face, wait for the greeting to finish, then
 say **robot hello**. Check the gesture manager log for
-`Started hello using hello_moveit.yaml` and verify that planning succeeds.
+`Started hello using hello.yaml` and verify that planning succeeds.
 
 No launch file changes are needed. The `gesture_file` argument only selects
 the motion for **robot my gesture**.

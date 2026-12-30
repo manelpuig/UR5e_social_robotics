@@ -146,7 +146,7 @@ Then simulate your own motion:
 py -3.11 motion_client.py wave
 ```
 
-For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next request. Stop the server with `Ctrl+C` when finished.
+For `wave.yaml`, send `wave`. Wait for completion before the next request. Stop the server with `Ctrl+C` when finished.
 
 
 ## Session 2 - Ubuntu 22.04, VS Code and ROS 2 Humble
@@ -243,9 +243,9 @@ Send one command at a time. Wait for the client to report completion before send
 
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake_moveit'}"
+  "{data: 'handshake'}"
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'give5_moveit'}"
+  "{data: 'give5'}"
 ```
 
 ![](./Images/Presentation/simulation_ubuntu_ros2.png) 
@@ -266,10 +266,10 @@ In Terminal 5, send your motion:
 
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'wave_moveit'}"
+  "{data: 'wave'}"
 ```
 
-For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next request.
+For `wave.yaml`, send `wave`. Wait for completion before the next request.
 
 ### What should happen?
 
