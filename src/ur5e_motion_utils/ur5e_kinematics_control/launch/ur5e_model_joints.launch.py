@@ -14,9 +14,9 @@ def generate_launch_description():
             "joint_states_topic",
             default_value="/joint_states",
         ),
-        DeclareLaunchArgument("base_frame", default_value="base_link"),
+        DeclareLaunchArgument("base_frame", default_value="base"),
         DeclareLaunchArgument("tcp_frame", default_value="tool0"),
-        DeclareLaunchArgument("publish_duration_sec", default_value="1.0"),
+        DeclareLaunchArgument("publish_duration_sec", default_value="0.0"),
         DeclareLaunchArgument("tf_timeout_sec", default_value="2.0"),
         Node(
             package="ur5e_kinematics_control",

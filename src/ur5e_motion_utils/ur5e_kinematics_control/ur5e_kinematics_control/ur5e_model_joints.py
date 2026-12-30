@@ -3,7 +3,7 @@
 import math
 
 import rclpy
-from rclpy.duration import Duration
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.time import Time
 
@@ -30,6 +30,31 @@ def euler_from_quaternion(qx, qy, qz, qw):
     return roll, pitch, yaw
 
 
+def format_pose(transform):
+    """Format the TF rotation and convert only the translation to mm."""
+    t, q = transform.translation, transform.rotation
+    norm = math.hypot(q.x, q.y, q.z, q.w)
+    x, y, z, w = (v / norm for v in (q.x, q.y, q.z, q.w))
+    rotation = (
+        (1 - 2*(y*y + z*z), 2*(x*y - z*w), 2*(x*z + y*w)),
+        (2*(x*y + z*w), 1 - 2*(x*x + z*z), 2*(y*z - x*w)),
+        (2*(x*z - y*w), 2*(y*z + x*w), 1 - 2*(x*x + y*y)),
+    )
+    xyz = [round(v * 1000, 3) or 0.0 for v in (t.x, t.y, t.z)]
+    rpy = [round(math.degrees(a), 3) or 0.0 for a in euler_from_quaternion(x, y, z, w)]
+    rows = []
+    for row, position in zip(rotation, xyz):
+        values = " ".join(f"{round(v, 4) or 0.0:8.4f}" for v in row)
+        rows.append(f"[{values} {position:10.3f} ]")
+    rows.append("[  0.0000   0.0000   0.0000      1.000 ]")
+    return "\n".join([
+        "Position [mm]: X={:.3f}  Y={:.3f}  Z={:.3f}".format(*xyz),
+        "RPY [deg]: roll={:.3f}  pitch={:.3f}  yaw={:.3f}".format(*rpy),
+        "Homogeneous transformation (translation in mm):",
+        *rows,
+    ])
+
+
 class UR5eModelJoints(Node):
 
     def __init__(self):
@@ -40,9 +65,9 @@ class UR5eModelJoints(Node):
             [0.0, -90.0, 90.0, 0.0, 90.0, 0.0],
         )
         self.declare_parameter("joint_states_topic", "/joint_states")
-        self.declare_parameter("base_frame", "base_link")
+        self.declare_parameter("base_frame", "base")
         self.declare_parameter("tcp_frame", "tool0")
-        self.declare_parameter("publish_duration_sec", 1.0)
+        self.declare_parameter("publish_duration_sec", 0.0)
         self.declare_parameter("tf_timeout_sec", 2.0)
 
         self.target_deg = [
@@ -65,8 +90,12 @@ class UR5eModelJoints(Node):
             raise RuntimeError(
                 "Parameter 'target_deg' must contain exactly 6 values"
             )
-        if self.publish_duration_sec <= 0.0:
-            raise RuntimeError("Parameter 'publish_duration_sec' must be positive")
+        if not all(math.isfinite(a) for a in self.target_deg):
+            raise ValueError("Joint angles must be finite")
+        if not math.isfinite(self.publish_duration_sec) or self.publish_duration_sec < 0:
+            raise ValueError("Use zero for continuous publishing or a positive duration")
+        if not math.isfinite(self.tf_timeout_sec) or self.tf_timeout_sec < 0:
+            raise ValueError("tf_timeout_sec must be finite and nonnegative")
 
         self.joint_names = [
             "shoulder_pan_joint",
@@ -86,91 +115,71 @@ class UR5eModelJoints(Node):
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
-        self.started_at = self.get_clock().now()
+        self.first_stamp_ns = None
+        self.last_warning_ns = 0
         self.done = False
         self.pose_printed = False
         self.publish_timer = self.create_timer(0.1, self.publish_joint_state)
-
-        self.get_logger().info(f"Target joints [deg]: {self.target_deg}")
-        self.get_logger().info(f"Target joints [rad]: {self.target_rad}")
         self.get_logger().info(
-            f"Publishing target on {self.joint_states_topic}. "
-            "Close joint_state_publisher_gui to avoid multiple publishers."
+            f"Publishing {self.joint_states_topic} at 10 Hz. "
+            "Close joint_state_publisher_gui. Press Ctrl+C to stop."
         )
 
     def publish_joint_state(self):
+        now = self.get_clock().now()
+        if self.first_stamp_ns is None:
+            self.first_stamp_ns = self.last_warning_ns = now.nanoseconds
         message = JointState()
-        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.stamp = now.to_msg()
         message.name = self.joint_names
         message.position = self.target_rad
         self.publisher.publish(message)
 
-        elapsed = (self.get_clock().now() - self.started_at).nanoseconds * 1e-9
-        if elapsed >= self.publish_duration_sec and not self.pose_printed:
-            self.print_tcp_pose()
+        if not self.pose_printed:
+            self.try_pose(now.nanoseconds)
 
-    def print_tcp_pose(self):
+        elapsed = (now.nanoseconds - self.first_stamp_ns) * 1e-9
+        if self.publish_duration_sec and elapsed >= self.publish_duration_sec:
+            if not self.pose_printed:
+                self.get_logger().error("Timed run ended without a fresh TF pose.")
+            self.done = True
+
+    def try_pose(self, now_ns):
+        # Do not block the executor: the listener needs to process incoming TF.
         try:
-            transform = self.tf_buffer.lookup_transform(
-                self.base_frame,
-                self.tcp_frame,
-                Time(),
-                timeout=Duration(seconds=self.tf_timeout_sec),
+            tf = self.tf_buffer.lookup_transform(self.base_frame, self.tcp_frame, Time())
+        except TransformException as exc:
+            reason = str(exc)
+        else:
+            stamp = tf.header.stamp
+            if stamp.sec * 1_000_000_000 + stamp.nanosec >= self.first_stamp_ns:
+                self.get_logger().info(
+                    f"\nUR5e ROBOT MODEL\nJoint angles [deg]: {self.target_deg}\n"
+                    f"Reference frame: {self.base_frame}    Tool frame: {self.tcp_frame}\n"
+                    + format_pose(tf.transform)
+                )
+                self.pose_printed = True
+                return
+            reason = "Transform predates the first joint state"
+
+        if self.tf_timeout_sec and now_ns - self.last_warning_ns >= self.tf_timeout_sec * 1e9:
+            self.get_logger().warning(
+                f"Waiting for {self.base_frame} -> {self.tcp_frame}: {reason}"
             )
-        except TransformException as error:
-            self.get_logger().error(
-                f"Could not obtain transform {self.base_frame} -> "
-                f"{self.tcp_frame}: {error}"
-            )
-            self.finish()
-            return
-
-        translation = transform.transform.translation
-        rotation = transform.transform.rotation
-        roll, pitch, yaw = euler_from_quaternion(
-            rotation.x,
-            rotation.y,
-            rotation.z,
-            rotation.w,
-        )
-
-        self.get_logger().info(
-            f"TCP pose ({self.base_frame} -> {self.tcp_frame})"
-        )
-        self.get_logger().info(
-            "  position [m]: "
-            f"x={translation.x:.6f}, y={translation.y:.6f}, "
-            f"z={translation.z:.6f}"
-        )
-        self.get_logger().info(
-            "  quaternion [x, y, z, w]: "
-            f"[{rotation.x:.6f}, {rotation.y:.6f}, "
-            f"{rotation.z:.6f}, {rotation.w:.6f}]"
-        )
-        self.get_logger().info(
-            "  RPY [deg]: "
-            f"roll={math.degrees(roll):.3f}, "
-            f"pitch={math.degrees(pitch):.3f}, "
-            f"yaw={math.degrees(yaw):.3f}"
-        )
-        self.finish()
-
-    def finish(self):
-        self.pose_printed = True
-        self.publish_timer.cancel()
-        self.done = True
+            self.last_warning_ns = now_ns
 
 
 def main(args=None):
     rclpy.init(args=args)
     node = UR5eModelJoints()
-
     try:
         while rclpy.ok() and not node.done:
             rclpy.spin_once(node, timeout_sec=0.1)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

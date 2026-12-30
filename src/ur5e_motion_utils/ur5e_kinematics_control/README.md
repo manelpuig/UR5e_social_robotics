@@ -30,11 +30,15 @@ Use a standalone visualization model only. Stop the GUI joint publisher first.
 Do not publish synthetic joint states alongside the driver.
 
 
-`ur5e_model_joints` publishes a fixed joint configuration to `/joint_states` and reads TF from `base_frame` to `tcp_frame`. The URDF and `robot_state_publisher` perform FK and the node reports the TCP pose.
+`ur5e_model_joints` publishes a fixed joint configuration to `/joint_states` and reads TF from `base_frame` to `tcp_frame`. The URDF and `robot_state_publisher` perform FK and the node reports the first fresh TCP pose once (position in mm, RPY in degrees and a 4×4 matrix). It keeps publishing at 10 Hz until Ctrl+C. The default frames are `base` and `tool0`. Set `publish_duration_sec:=10.0` for a timed run. `tf_timeout_sec` controls the warning interval while waiting for TF.
 
 ```bash
-ros2 launch ur5e_kinematics_control ur5e_model_joints.launch.py target_deg:="[0.0, -60.0, -90.0, -30.0, 90.0, 0.0]" base_frame:=base
+ros2 launch ur5e_kinematics_control ur5e_model_joints.launch.py target_deg:="[0.0, -60.0, -135.0, -30.0, 90.0, 0.0]"
 ```
+
+While this node is running, open a second sourced terminal and run
+`ros2 run tf2_ros tf2_echo base tool0`. TF reports translation in metres.
+Stop the model node before starting a driver or another joint state publisher.
 
 `ur5e_moveJ_joints` sends six joint angles directly to the trajectory controller. It is the closest equivalent of RoboDK `MoveJ([q1, ..., q6])`.
 
