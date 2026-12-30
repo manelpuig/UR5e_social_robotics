@@ -28,10 +28,10 @@ ros2 launch ur5e_kinematics_control ur5e_movej_joints.launch.py target_deg:="[0.
 
 ## Inverse kinematics
 
-`ur5e_ikine_pose` asks MoveIt for one IK solution for a target TCP pose. Current `/joint_states` is the seed, so another start posture may produce another valid solution. It does not move the robot.
+`ur5e_model_pose` asks MoveIt for one IK solution for a target TCP pose. Current `/joint_states` is the seed, so another start posture may produce another valid solution. It does not move the robot.
 
 ```bash
-ros2 run ur5e_kinematics_control ur5e_ikine_pose --ros-args -p target_xyz:="[400.0, 0.0, 400.0]" -p target_rpy:="[180.0, 0.0, 0.0]" -p target_frame:=table
+ros2 run ur5e_kinematics_control ur5e_model_pose --ros-args -p target_xyz:="[400.0, 0.0, 400.0]" -p target_rpy:="[180.0, 0.0, 0.0]" -p target_frame:=table
 ```
 
 ## Pose motions

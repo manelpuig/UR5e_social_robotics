@@ -24,7 +24,7 @@ setup(
         'console_scripts': [
             'ur5e_fkine_joints_exec = ur5e_kinematics_control.ur5e_fkine_joints:main',
             'ur5e_movej_joints_exec = ur5e_kinematics_control.ur5e_movej_joints:main',
-            'ur5e_ikine_pose = ur5e_kinematics_control.ur5e_ikine_pose:main',
+            'ur5e_model_pose = ur5e_kinematics_control.ur5e_model_pose:main',
             'ur5e_movej = ur5e_kinematics_control.ur5e_movej:main',
             'ur5e_movel = ur5e_kinematics_control.ur5e_movel:main',
             'ur5e_joint_targets_exec = ur5e_kinematics_control.ur5e_joint_targets:main',

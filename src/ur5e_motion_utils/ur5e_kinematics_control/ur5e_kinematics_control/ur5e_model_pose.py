@@ -8,9 +8,9 @@ from moveit_msgs.srv import GetPositionIK
 from ur5e_kinematics_control.pose_motion_common import JOINTS, PoseMotionNode, pose_from_parameters
 
 
-class UR5eIkinePose(PoseMotionNode):
+class UR5eModelPose(PoseMotionNode):
     def __init__(self):
-        super().__init__("ur5e_ikine_pose")
+        super().__init__("ur5e_model_pose")
         self.declare_parameter("ik_service", "/compute_ik")
         self.ik_client = self.create_client(
             GetPositionIK, str(self.get_parameter("ik_service").value)
@@ -34,7 +34,7 @@ class UR5eIkinePose(PoseMotionNode):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = UR5eIkinePose()
+    node = UR5eModelPose()
     try:
         node.solve()
     finally:
