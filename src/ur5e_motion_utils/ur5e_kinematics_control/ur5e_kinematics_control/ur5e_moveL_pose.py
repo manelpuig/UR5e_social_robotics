@@ -10,7 +10,7 @@ from ur5e_kinematics_control.pose_motion_common import PoseMotionNode, pose_from
 
 class UR5eMoveL(PoseMotionNode):
     def __init__(self):
-        super().__init__("ur5e_movel")
+        super().__init__("ur5e_moveL_pose")
         self.declare_parameter("cartesian_service", "/compute_cartesian_path")
         self.declare_parameter("execute_action", "/execute_trajectory")
         self.declare_parameter("cartesian_step_m", 0.01)

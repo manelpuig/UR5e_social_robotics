@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 
 import math
+from pathlib import Path
+
+import yaml
+from ament_index_python.packages import get_package_share_directory
 
 import rclpy
 from rclpy.duration import Duration as RclpyDuration
@@ -31,10 +35,37 @@ def euler_from_quaternion(qx, qy, qz, qw):
     return roll, pitch, yaw
 
 
+def build_points(targets):
+    """Convert six joint angles in degrees and cumulative times to ROS points."""
+    if not isinstance(targets, list) or not targets:
+        raise ValueError("Expected a non-empty list of targets")
+    points = []
+    previous_ns = 0
+    for index, target in enumerate(targets):
+        if not isinstance(target, dict) or "time_sec" not in target:
+            raise ValueError(f"Target {index} requires joints_deg and time_sec")
+        angles = target.get("joints_deg")
+        if not isinstance(angles, list) or len(angles) != 6:
+            raise ValueError(f"Target {index} requires six joint angles")
+        values = angles + [target["time_sec"]]
+        if any(type(x) not in (int, float) or not math.isfinite(x) for x in values):
+            raise ValueError(f"Target {index} requires finite numbers")
+        time_ns = round(target["time_sec"] * 1e9)
+        if time_ns <= previous_ns:
+            raise ValueError("Times must be positive and strictly increasing")
+        previous_ns = time_ns
+        sec, nanosec = divmod(time_ns, 1_000_000_000)
+        point = JointTrajectoryPoint()
+        point.positions = [math.radians(q) for q in angles]
+        point.time_from_start = Duration(sec=sec, nanosec=nanosec)
+        points.append(point)
+    return points
+
+
 class UR5eMoveJJoints(Node):
 
     def __init__(self):
-        super().__init__("ur5e_movej_joints")
+        super().__init__("ur5e_moveJ_joints")
 
         self.declare_parameter(
             "target_deg",
@@ -52,6 +83,7 @@ class UR5eMoveJJoints(Node):
         self.declare_parameter("tcp_frame", "tool0")
         self.declare_parameter("tf_timeout_sec", 2.0)
 
+        self.declare_parameter("trajectory_file", "")
         self.target_deg = self.get_parameter("target_deg").value
         self.time_sec = float(self.get_parameter("time_sec").value)
         self.controller_topic = str(
@@ -63,11 +95,20 @@ class UR5eMoveJJoints(Node):
             self.get_parameter("tf_timeout_sec").value
         )
 
-        if len(self.target_deg) != 6:
-            self.get_logger().error(
-                "Parameter 'target_deg' must contain exactly 6 values"
-            )
-            raise RuntimeError("Invalid target_deg length")
+        filename = self.get_parameter("trajectory_file").value
+        if filename:
+            path = Path(filename).expanduser()
+            if not path.is_absolute():
+                share = get_package_share_directory("ur5e_kinematics_control")
+                path = Path(share) / "config" / path
+            with path.open(encoding="utf-8") as stream:
+                data = yaml.safe_load(stream)
+            self.targets = data.get("targets") if isinstance(data, dict) else None
+            self.get_logger().info(f"Using trajectory from {path} instead of target_deg and time_sec")
+        else:
+            self.targets = [{"joints_deg": list(self.target_deg), "time_sec": self.time_sec}]
+        self.points = build_points(self.targets)
+        self.time_sec = float(self.targets[-1]["time_sec"])
 
         self.pub = self.create_publisher(
             JointTrajectory,
@@ -92,7 +133,6 @@ class UR5eMoveJJoints(Node):
         if self.sent:
             return
 
-        target_rad = [math.radians(x) for x in self.target_deg]
 
         msg = JointTrajectory()
         msg.joint_names = [
@@ -104,21 +144,9 @@ class UR5eMoveJJoints(Node):
             "wrist_3_joint",
         ]
 
-        point = JointTrajectoryPoint()
-        point.positions = target_rad
-
-        secs = int(self.time_sec)
-        nsecs = int((self.time_sec - secs) * 1e9)
-        point.time_from_start = Duration(sec=secs, nanosec=nsecs)
-
-        msg.points.append(point)
-
+        msg.points = self.points
         self.pub.publish(msg)
-
-        self.get_logger().info(f"Published target_deg = {self.target_deg}")
-        self.get_logger().info(f"Published target_rad = {target_rad}")
-        self.get_logger().info(f"Waiting {self.time_sec} s before closing node")
-
+        self.get_logger().info(f"Sent {len(msg.points)} point(s), duration {self.time_sec} s")
         self.sent = True
         self.start_timer.cancel()
         self.shutdown_timer = self.create_timer(self.time_sec, self.finish_node)

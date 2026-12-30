@@ -49,8 +49,8 @@ def describe_controller_error(result):
 
 
 class MotionContext(Node):
-    def __init__(self, common):
-        super().__init__('ur5e_gesture_motion')
+    def __init__(self, common, node_name='ur5e_gesture'):
+        super().__init__(node_name)
         self.common = common
         self.group = common.get('group_name', 'ur_manipulator')
         self.link = common.get('ik_link', 'tool0')

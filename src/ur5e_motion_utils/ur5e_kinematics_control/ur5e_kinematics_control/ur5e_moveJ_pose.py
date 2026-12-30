@@ -12,7 +12,7 @@ from ur5e_kinematics_control.pose_motion_common import JOINTS, PoseMotionNode, p
 
 class UR5eMoveJ(PoseMotionNode):
     def __init__(self):
-        super().__init__("ur5e_movej")
+        super().__init__("ur5e_moveJ_pose")
         self.declare_parameter("duration_sec", 3.0)
         self.declare_parameter("ik_service", "/compute_ik")
         self.declare_parameter(

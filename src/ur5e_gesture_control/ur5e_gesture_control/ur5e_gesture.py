@@ -3,9 +3,9 @@ import time
 import yaml
 import rclpy
 from ur5e_gesture_control.motion_common import MotionContext
-from ur5e_gesture_control import ur5e_movej, ur5e_movel, ur5e_planned
+from ur5e_gesture_control import ur5e_gesture_moveJ, ur5e_gesture_moveL, ur5e_gesture_planned
 
-MOVES = {'moveJ': ur5e_movej.move, 'moveL': ur5e_movel.move, 'planned': ur5e_planned.move}
+MOVES = {'moveJ': ur5e_gesture_moveJ.move, 'moveL': ur5e_gesture_moveL.move, 'planned': ur5e_gesture_planned.move}
 
 
 def main_for_mode(required_mode=None):
@@ -39,7 +39,8 @@ def main_for_mode(required_mode=None):
                 raise ValueError(f'Unknown motion_type: {mode}')
             if required_mode and mode != required_mode:
                 raise ValueError(f'Selected step must have motion_type: {required_mode}')
-        context = MotionContext(data.get('common', {}))
+        node_name = 'ur5e_gesture' + (f'_{required_mode}' if required_mode else '')
+        context = MotionContext(data.get('common', {}), node_name)
         start = context.state()
         for step in steps:
             name = step.get('name', '<unnamed>')

@@ -135,3 +135,17 @@ pairs. The gesture node also reports action and MoveIt/controller error codes.
 - Add an explicit fallback for a failed step.
 - Compare IK solutions and plans using joint travel, obstacle clearance and
   singularity criteria; explore waypoints around obstacles.
+
+## Individual gesture steps
+
+Use the full gesture launch for sequences. Each individual launch requires a
+matching step in the selected YAML. These examples preview the default handshake
+with `execute:=false`. Set `publish_table_tf:=false` if another node supplies the table TF.
+
+```bash
+ros2 launch ur5e_gesture_control ur5e_gesture_moveJ.launch.py step_name:=home_start
+ros2 launch ur5e_gesture_control ur5e_gesture_moveL.launch.py step_name:=handshake
+ros2 launch ur5e_gesture_control ur5e_gesture_planned.launch.py step_name:=approach_handshake
+```
+
+The client, server and scene executables also have matching launch files.
