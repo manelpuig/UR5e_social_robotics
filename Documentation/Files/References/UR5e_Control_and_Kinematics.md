@@ -1,59 +1,67 @@
 # UR5e control and kinematics
 
-These optional examples exercise the ROS 2 movement utilities directly. Use the
-[fake-hardware setup](../../4a_ROS2_Session.md#3-simulation-with-fake-hardware)
-to start the UR driver. For the MoveIt examples, also start MoveIt 2 and RViz.
+The [kinematics package](../../../src/ur5e_motion_utils/ur5e_kinematics_control/README.md)
+provides five independent exercises. Run one command at a time in a sourced workspace.
+Names are case-sensitive.
 
-## Joint targets
+| Executable | Input | Result |
+|---|---|---|
+| `ur5e_model_joints` | Six joint angles | Model configuration and TF pose |
+| `ur5e_model_pose` | TCP pose | One IK solution without motion |
+| `ur5e_moveJ_joints` | Joint target or timed YAML | Joint trajectory |
+| `ur5e_moveJ_pose` | TCP pose | IK and direct joint motion |
+| `ur5e_moveL_pose` | TCP pose | Cartesian path and execution if complete |
 
-The single-target launch takes six joint angles in degrees and a time in seconds.
-Run this in a separate terminal with the workspace sourced.
+## Forward kinematics in isolation
+
+Launch the visualization model in one terminal. Close the joint slider GUI.
+Keep the driver stopped so there is only one joint state publisher.
+
+```bash
+ros2 launch ur_description view_ur.launch.py ur_type:=ur5e
+```
+
+In a second terminal, set the configuration from Exercise 3.
+
+```bash
+ros2 launch ur5e_kinematics_control ur5e_model_joints.launch.py \
+  target_deg:="[0.0, -60.0, -135.0, -30.0, 90.0, 0.0]" base_frame:=base
+```
+
+Compare the pose of `tool0` relative to `base` with the DH calculation.
+Check units and frames before comparing. Stop the visualization model afterwards.
+
+## Joint motion with fake hardware
+
+Start the [fake driver](../../4a_ROS2_Session.md#3-simulation-with-fake-hardware).
+Check the active controller with `ros2 control list_controllers`. The two examples
+use the scaled controller by default. For the unscaled controller add
+`controller_topic:=/joint_trajectory_controller/joint_trajectory`.
 
 ```bash
 ros2 launch ur5e_kinematics_control ur5e_moveJ_joints.launch.py \
-  target_deg:="[-90.0, -90.0, -90.0, -180.0, -90.0, 90.0]" time_sec:=5.0 \
-  controller_topic:=/joint_trajectory_controller/joint_trajectory
+  target_deg:="[-90.0, -90.0, -90.0, -180.0, -90.0, 90.0]" time_sec:=5.0
 ```
 
-For multiple targets, the trajectory YAML uses cumulative times from the start
-of the trajectory. For example, times of 2 and 5 seconds place the second point
-3 seconds after the first.
+For multiple targets, times are cumulative from the start. This YAML contains
+joint angles and times. The gesture runner uses a separate pose-based format.
 
 ```bash
 ros2 launch ur5e_kinematics_control ur5e_moveJ_joints.launch.py \
   trajectory_file:=trajectory_handshake.yaml
 ```
 
-Use the controller topic for the driver you launched. With fake hardware, check
-that `/joint_trajectory_controller/joint_trajectory` is active.
+## Inverse kinematics and pose motion
 
-## Forward kinematics with MoveIt 2
-
-Forward kinematics computes the end-effector pose from six joint angles.
-MoveIt's `move_group` provides `/compute_fk`. Set `execute:=false` to inspect
-the result.
+With the fake driver running, start MoveIt 2 and RViz as in 4a. The following
+example explicitly uses `base_link`, so no table transform is required.
 
 ```bash
-ros2 launch ur5e_robot_controller ur5e_fkine.launch.py \
-  joints:="[0.0, -90.0, 90.0, -90.0, -90.0, 0.0]" execute:=false
+ros2 launch ur5e_kinematics_control ur5e_model_pose.launch.py \
+  target_xyz:="[400.0, 0.0, 400.0]" target_rpy:="[180.0, 0.0, 0.0]" target_frame:=base_link
 ```
 
-## Inverse kinematics with MoveIt 2
-
-Inverse kinematics uses `/compute_ik` to find a joint solution for a target
-pose. The pose example uses millimetres and degrees. Start with the current
-joint state as the IK seed. If necessary, set `seed_from_joint_states:=false`
-and supply six `seed_joints` angles in degrees to select a different
-configuration.
-
-```bash
-ros2 launch ur5e_robot_controller ur5e_pose.launch.py \
-  target_xyz:="[-100.0, -300.0, 300.0]" \
-  target_rpy:="[90.0, 0.0, 0.0]" seed_from_joint_states:=true
-```
-
-The classroom sequences express RoboDK targets in the `table` frame. The
-pose tools transform them into the MoveIt planning frame, `base_link`, using
-TF. In the classroom transform, `table` is rotated 180° around the vertical
-axis relative to `base_link`. For the social motion YAML and its normal
-execution path, see [Session 2](../../4a_ROS2_Session.md#define-your-social-movement).
+Use the same arguments with `ur5e_moveJ_pose.launch.py` or
+`ur5e_moveL_pose.launch.py` to test motion in simulation. MoveJ does not
+check the interpolated path for collisions. For planning with obstacles,
+continue to [gesture planning](UR5e_MoveIt_Sequence.md).

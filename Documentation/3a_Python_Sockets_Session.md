@@ -1,6 +1,6 @@
 # Session 1 · Python sockets
 
-Complete the [local RoboDK simulation](1_Project_Presentation.md#session-1---windows-vs-code-python-sockets-and-robodk)
+Complete the [local RoboDK simulation](1a_Project_Presentation.md#session-1---windows-vs-code-python-sockets-and-robodk)
 before following the [classroom testing procedure](2_UR5e_Classroom_Architecture.md#shared-testing-procedure).
 
 ## Define your movement

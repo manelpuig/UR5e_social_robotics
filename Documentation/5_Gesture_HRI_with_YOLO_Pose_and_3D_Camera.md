@@ -1,6 +1,8 @@
 # Gesture HRI with YOLO Pose and a 3D Camera
 
-## Status
+## Status — pending redesign
+
+**Session 5 is outside the current lab sequence.** The previous pose server has been retired. The camera and perception examples below are retained for development. The dynamic handshake cannot run end to end.
 
 This is an experimental guide. The gesture nodes are not finished or validated.
 
@@ -43,7 +45,7 @@ Gemini2 RGB + depth -> YOLO Pose -> 3D body keypoints
 
 The final system must associate the authorised face with the same person whose body pose is used. This association is not implemented yet.
 
-## Current data flow
+## Prototype data flow
 
 | Interface | Data |
 |---|---|
@@ -51,7 +53,7 @@ The final system must associate the authorised face with the same person whose b
 | `/wrist_pose` | The selected wrist pose in the camera optical frame |
 | `/social_intent` | The detected intent; currently only `handshake_offer` |
 | `/handshake_target` | One captured wrist target transformed to the `table` frame |
-| `/ur5e/run_pose` | The pose request used for approach, contact, shake, retreat and home |
+| `/ur5e/run_pose` | Retired pose service. No provider is included. |
 
 The current handshake uses one wrist snapshot. It does not track the hand while the robot moves. It does not control a gripper or detect physical contact, and it does not generate a YAML motion file.
 
@@ -217,65 +219,11 @@ Raise the hand as if offering a high five. Record the 3D shoulder, elbow and wri
 
 Keep the selected shoulder, elbow and wrist visible. The selected arm and detection thresholds are configured in `social_robot_hri/config/gesture_interpreter_params.yaml`. Move away before repeating the gesture so that the cooldown can finish.
 
-## 5. Test the experimental dynamic handshake
+## 5. Dynamic handshake — unavailable
 
-Stop the nodes from sections 3 and 4 to avoid duplicate nodes. Keep the camera running.
-
-Terminal 2 - fake UR5e:
-
-```bash
-ros2 launch ur_robot_driver ur_control.launch.py \
-  ur_type:=ur5e robot_ip:=192.168.0.20 \
-  use_fake_hardware:=true launch_rviz:=false
-```
-
-Terminal 3 - MoveIt 2:
-
-```bash
-ros2 launch ur_moveit_config ur_moveit.launch.py \
-  ur_type:=ur5e launch_rviz:=true
-```
-
-Terminal 4 - pose service:
-
-```bash
-ros2 run ur5e_motion_server ur5e_pose_server
-```
-
-Terminal 5 - experimental gesture chain in planning mode:
-
-```bash
-ros2 launch social_robot_behaviors dynamic_handshake.launch.py execute:=false
-```
-
-Terminal 6 - inspect the detected intent and target:
-
-```bash
-ros2 topic echo /social_intent
-```
-
-```bash
-ros2 topic echo /handshake_target
-```
-
-Verify the camera transform:
-
-```bash
-ros2 run tf2_ros tf2_echo table camera_color_optical_frame
-ros2 run tf2_ros tf2_echo base_link table
-ros2 run tf2_ros tf2_echo base_link camera_color_optical_frame
-```
-
-Offer a handshake and check the requested approach, contact and retreat positions in the `interaction_manager_node` log. With `execute:=false`, the robot must not execute these poses.
-
-Confirm that exactly one `/handshake_target` is captured and that its frame is `table`. The target must remain fixed even if the person moves after detection; this confirms the current snapshot behavior.
-
-In RViz, verify that this target transforms consistently to `base_link` and
-that its position corresponds to the visible hand. The current implementation
-does not yet publish `/wrist_pose_base`; add that diagnostic topic before
-using gesture-driven robot motion.
-
-Do not use `execute:=true`. Face authorisation, gesture classification, workspace limits and the complete robot sequence must be finished and validated first.
+The retained interaction manager expects a pose service. The 4a gesture service
+accepts a filename and cannot process live wrist coordinates. Redesign and
+validate the pose interface before enabling interaction. Keep execution disabled.
 
 ## Required next work
 

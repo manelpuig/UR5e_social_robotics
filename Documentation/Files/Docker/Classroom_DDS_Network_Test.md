@@ -21,8 +21,8 @@ Student PC(s) -- 192.168.1.x -- Teacher PC (192.168.1.5)
 ```
 
 Only the Teacher PC runs the UR driver, MoveIt, controllers, and
-`ur5e_sequence_server`. Student PCs only publish behavior requests and call
-the service indirectly through the Behavior Manager.
+`ur5e_gesture_server`. Student PCs only publish behavior requests and call
+the service indirectly through the gesture client.
 
 Do not configure DDS to use `192.168.0.10`. The ROS 2 traffic between students
 and teacher must use `192.168.1.5`; the UR driver reaches `192.168.0.20`
@@ -320,18 +320,18 @@ ros2 launch ur_moveit_config ur_moveit.launch.py \
 ```
 
 ```bash
-# Terminal 3: sequence server
-ros2 run ur5e_motion_server ur5e_sequence_server
+# Terminal 3: gesture server
+ros2 launch ur5e_gesture_control ur5e_gesture_server.launch.py execute:=true
 ```
 
 On the **Student PC**, open two terminals. Both must load the Student's DDS
 profile from `.bashrc`, including its permanent domain and unicast XML.
 
 ```bash
-# Student terminal 1: Behavior Manager Client
+# Student terminal 1: gesture client
 cd ~/UR5e_social_robotics
 source install/setup.bash
-ros2 launch social_robot_behaviors social_behavior.launch.py
+ros2 run ur5e_gesture_control ur5e_gesture_client
 ```
 
 Paste this directly in **Student terminal 2** to request the defined
@@ -341,20 +341,20 @@ handshake:
 cd ~/UR5e_social_robotics
 source install/setup.bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake'}"
+  "{data: 'handshake_moveit'}"
 ```
 
 Expected evidence:
 
-1. Student receives `/social_behavior` with `handshake`.
-2. Teacher receives `RunSequence(handshake)`.
-3. Teacher loads `handshake.yaml`.
+1. Student receives `/social_behavior` with `handshake_moveit`.
+2. Teacher receives `RunGesture(handshake_moveit)`.
+3. Teacher loads `handshake_moveit.yaml`.
 4. IK and fake trajectories finish successfully.
-5. Student logs `Sequence accepted`.
+5. Student logs `Gesture 'handshake_moveit' completed.`.
 
 ## 6. Test D: handshake with the real UR5e
 
-Perform this test only after Test C succeeds, with an approved `handshake.yaml`,
+Perform this test only after Test C succeeds, with an approved `handshake_moveit.yaml`,
 the instructor present, a clear workspace, reduced robot speed, and an
 accessible emergency stop. Student PCs never run the real driver or send direct
 controller commands.
@@ -394,25 +394,25 @@ ros2 launch ur_moveit_config ur_moveit.launch.py \
 ```
 
 ```bash
-# Teacher terminal 3: sequence server
-ros2 run ur5e_motion_server ur5e_sequence_server
+# Teacher terminal 3: gesture server
+ros2 launch ur5e_gesture_control ur5e_gesture_server.launch.py execute:=true
 ```
 
 On the selected Student PC, keep the configured matching domain. In Student
-terminal 1 launch the Behavior Manager; in Student terminal 2 paste the
+terminal 1 launch the gesture client; in Student terminal 2 paste the
 handshake request:
 
 ```bash
-ros2 launch social_robot_behaviors social_behavior.launch.py
+ros2 run ur5e_gesture_control ur5e_gesture_client
 ```
 
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake'}"
+  "{data: 'handshake_moveit'}"
 ```
 
-The expected result is `Sequence accepted` on the Student and controlled
-execution of `handshake.yaml` under Teacher supervision. Stop immediately using
+The expected result is `Gesture 'handshake_moveit' completed.` on the Student and controlled
+execution of `handshake_moveit.yaml` under Teacher supervision. Stop immediately using
 the approved robot safety procedure if actual motion differs from the approved
 fake-hardware test.
 

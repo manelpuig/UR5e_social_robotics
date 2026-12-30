@@ -15,12 +15,12 @@ sudo systemctl enable --now ssh
 From the teacher host, verify that the destination directory exists and that `biorob` can write to it.
 
 ```bash
-motion_dir=/home/biorob/Desktop/UR5e_social_robotics/install/social_robot_behaviors/share/social_robot_behaviors/motions
+motion_dir=/home/biorob/Desktop/UR5e_social_robotics/src/ur5e_gesture_control/motions
 ls -ld "$motion_dir"
 sudo -u biorob test -w "$motion_dir" && echo "Destination is writable"
 ```
 
-The destination is under the workspace's `install/` directory. If it is missing, build and install `social_robot_behaviors` in the teacher workspace first. If the directory exists but `biorob` cannot write to it, set its owner on the teacher host.
+Use the host directory mounted as the Teacher server's `gestures_dir`. If your checkout differs, update `REMOTE_FOLDER` in the helper. If the directory exists but `biorob` cannot write to it, set its owner on the teacher host.
 
 ```bash
 sudo chown biorob:biorob "$motion_dir"
@@ -31,7 +31,7 @@ sudo chown biorob:biorob "$motion_dir"
 The student PC needs Python 3 and the OpenSSH client, which provides both `ssh` and `scp`. If either SSH command is missing on Ubuntu, install the client with `sudo apt install openssh-client`.
 
 1. Test the connection with `ssh biorob@192.168.1.5`. If prompted for a password, use the password for the `biorob` account on the teacher PC. Run `exit` after logging in to return to the student terminal.
-2. Save the YAML file in `/home/student/Desktop/UR5e_social_robotics/src/social_robot_behaviors/motions/`.
+2. Save the YAML file in `/home/student/Desktop/UR5e_social_robotics/src/ur5e_gesture_control/motions/`.
 3. Run the script on the student PC.
 
    ```bash
@@ -39,7 +39,7 @@ The student PC needs Python 3 and the OpenSSH client, which provides both `ssh` 
    python3 Documentation/Files/Send_motion/send_social_motion.py
    ```
 
-4. At the `Nom del fitxer YAML:` prompt, enter the filename including its extension, for example `wave.yaml`. The script prints `Fitxer copiat correctament.` when the copy succeeds.
+4. At the `Nom del fitxer YAML:` prompt, enter the filename including its extension, for example `wave_moveit.yaml`. The script prints `Fitxer copiat correctament.` when the copy succeeds.
 
 ## Troubleshooting
 

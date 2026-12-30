@@ -13,7 +13,7 @@ YAML positions are in millimetres and orientations in degrees. `moveJ` and
 `planned` use the current joints as the IK seed unless `seed_from_joint_states`
 is false and `seed_joints` is provided. A seed does not guarantee a particular
 posture. `duration` applies to direct `moveJ`; MoveIt times the other motions.
-The old sequence node ignores `motion_type` and retains its original behavior.
+The [classroom guide](../../Documentation/2_UR5e_Classroom_Architecture.md) distinguishes remote gesture requests from local HRI commands.
 
 ## Build
 

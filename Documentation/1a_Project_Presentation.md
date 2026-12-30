@@ -146,7 +146,7 @@ Then simulate your own motion:
 py -3.11 motion_client.py wave
 ```
 
-Replace `wave` with your own name. Stop the server with `Ctrl+C` when finished.
+For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next request. Stop the server with `Ctrl+C` when finished.
 
 
 ## Session 2 - Ubuntu 22.04, VS Code and ROS 2 Humble
@@ -223,25 +223,29 @@ ros2 launch ur_moveit_config ur_moveit.launch.py \
 
 Wait until RViz displays the robot and MoveIt 2 is ready.
 
-**Terminal 3 - sequence server**
+**Terminal 3 - gesture server**
+
+Use `execute:=true` here only with the fake driver above in a separate ROS domain. For preview only, use `execute:=false`.
 
 ```bash
-ros2 run ur5e_motion_server ur5e_sequence_server
+ros2 launch ur5e_gesture_control ur5e_gesture_server.launch.py execute:=true
 ```
 
-**Terminal 4 - behaviour manager client**
+**Terminal 4 - gesture client**
 
 ```bash
-ros2 launch social_robot_behaviors social_behavior.launch.py
+ros2 run ur5e_gesture_control ur5e_gesture_client
 ```
 
 **Terminal 5 - example requests**
 
+Send one command at a time. Wait for the client to report completion before sending the next.
+
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'handshake'}"
+  "{data: 'handshake_moveit'}"
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'give5'}"
+  "{data: 'give5_moveit'}"
 ```
 
 ![](./Images/Presentation/simulation_ubuntu_ros2.png) 
@@ -249,7 +253,7 @@ ros2 topic pub --once /social_behavior std_msgs/msg/String \
 Both supplied motions must run in RViz. Follow the
 [Session 2 YAML guide](4a_ROS2_Session.md#define-your-social-movement) to create
 your own motion. Then build and source the workspace in the terminals that run
-the sequence server and client. Restart the server if the install space was
+the gesture server and client. Restart the server if the install space was
 refreshed.
 
 ```bash
@@ -262,10 +266,10 @@ In Terminal 5, send your motion:
 
 ```bash
 ros2 topic pub --once /social_behavior std_msgs/msg/String \
-  "{data: 'wave'}"
+  "{data: 'wave_moveit'}"
 ```
 
-Replace `wave` with your own name.
+For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next request.
 
 ### What should happen?
 
@@ -293,12 +297,14 @@ If a node cannot find the others, run `source ~/.bashrc` in that terminal and ch
 
 ## Project guides
 
+- [1b · Guided simulation activity](1b_Project_Activity.md)
+
 - [2 · Classroom architecture](2_UR5e_Classroom_Architecture.md)
 - [3a · Session 1 with Python sockets](3a_Python_Sockets_Session.md)
 - [3b · Face and voice with Python sockets](3b_Face_and_Voice_Python_Sockets.md)
 - [4a · Session 2 with ROS 2](4a_ROS2_Session.md)
 - [4b · Face and voice HRI with ROS 2](4b_Face_and_Voice_HRI_ROS2_Demo.md)
-- [5 · Gesture HRI with a 3D camera](5_Gesture_HRI_with_YOLO_Pose_and_3D_Camera.md)
+- [5 · Gesture HRI with a 3D camera (pending redesign)](5_Gesture_HRI_with_YOLO_Pose_and_3D_Camera.md)
 
 ## Technical references
 

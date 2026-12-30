@@ -27,7 +27,7 @@ git clone https://github.com/GITHUB_USERNAME/UR5e_social_robotics.git
 cd /home/user/UR5e_social_robotics
 ```
 
-### 2. Review `~/.bashrc`
+### 2a. Review `~/.bashrc`
 
 Open it with `code ~/.bashrc` and add these lines at the end. Do not add duplicates if they already exist:
 
@@ -50,51 +50,21 @@ In the VS Code integrated terminal:
 
 ```bash
 cd /home/user/UR5e_social_robotics
-colcon build
+colcon build --packages-up-to ur5e_gesture_control
+source install/setup.bash
 ```
 
 
 ## 4. Define your social movement
 
-Copy `handshake.yaml` from [the example motions](../src/social_robot_behaviors/motions/)
-to `src/social_robot_behaviors/motions/<motion_name>.yaml`. Use a lowercase name
-without spaces. ROS 2 looks up the filename using the requested motion name,
-without the `.yaml` extension.
+Copy [handshake_moveit.yaml](../src/ur5e_gesture_control/motions/handshake_moveit.yaml)
+to `src/ur5e_gesture_control/motions/wave_moveit.yaml`. Choose a descriptive name for your gesture.
+Keep the `common` block and edit the ordered `steps`. Use millimetres for
+`target_xyz` and degrees for `target_rpy`. Select `moveJ`, `moveL` or `planned`
+for each step as described in [Session 4a](4a_ROS2_Session.md#define-your-social-movement).
+Check the server's reported gestures directory before testing.
 
-A motion file has a `common` settings block and an ordered `steps` list. This
-single-step example uses the opening pose from `handshake.yaml`.
-
-```yaml
-common:
-  execute: true
-  group_name: ur_manipulator
-  ik_link: tool0
-  target_frame: table
-  planning_frame: base_link
-  max_velocity: 0.1
-  max_acceleration: 0.1
-  ik_timeout_sec: 1.0
-  print_joints: true
-
-steps:
-  - name: home_start
-    target_xyz: [0, -400, 500]
-    target_rpy: [90.0, 0.0, 0.0]
-    seed_from_joint_states: false
-    seed_joints: [-60, -60, -100, 170, -60, 0]
-    duration: 4.0
-    sleep_after: 1.0
-```
-
-- `target_xyz` is the position in millimetres in `target_frame`, normally `table`.
-- `target_rpy` is roll, pitch and yaw in degrees.
-- `duration` is the movement time in seconds. Optional `sleep_after` is the pause in seconds.
-- `seed_from_joint_states: true` uses the current joint state as the starting point for inverse kinematics. When supplying `seed_joints`, give six joint angles in degrees.
-
-Add the intermediate and final poses under `steps`. Keep the start and end
-configurations safe and verify each step in simulation. 
-
-### 4. Verify the examples and your social movement
+### 5. Verify the examples and your social movement
 
 Open **five VS Code terminals**. Then start one process in each terminal.
 
@@ -117,23 +87,27 @@ Wait until RViz displays the robot and MoveIt 2 is ready.
 
 ![](./Images/ROS2Activity/moveit2.png)
 
-**Terminal 3 - sequence server**
+**Terminal 3 - gesture server**
+
+Use `execute:=true` here only with the fake driver above in a separate ROS domain. For preview only, use `execute:=false`.
 
 ```bash
-ros2 run ur5e_motion_server ur5e_sequence_server
+ros2 launch ur5e_gesture_control ur5e_gesture_server.launch.py execute:=true
 ```
 
-**Terminal 4 - behaviour manager client**
+**Terminal 4 - gesture client**
 
 ```bash
-ros2 launch social_robot_behaviors social_behavior.launch.py
+ros2 run ur5e_gesture_control ur5e_gesture_client
 ```
 
 **Terminal 5 - example requests**
 
+Send one command at a time. Wait for the client to report completion before sending the next.
+
 ```bash
-ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake'}"
-ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'give5'}"
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'handshake_moveit'}"
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'give5_moveit'}"
 ```
 
 ![](./Images/ROS2Activity/init_pose.png)
@@ -143,10 +117,10 @@ Both supplied motions must run in RViz.
 Finally, send your motion:
 
 ```bash
-ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'wave'}"
+ros2 topic pub --once /social_behavior std_msgs/msg/String "{data: 'wave_moveit'}"
 ```
 
-Replace `wave` with your own name.
+For `wave_moveit.yaml`, send `wave_moveit`. Wait for completion before the next request.
 
 **Insert the video of simulated motion here!**
 
@@ -154,5 +128,5 @@ Replace `wave` with your own name.
 
 Update the Director's group GitHub repository with:
 
-- `UR5e_social_robotics\src\social_robot_behaviors\motions\custom_motion.yaml`;
+- `UR5e_social_robotics/src/ur5e_gesture_control/motions/<motion_name>_moveit.yaml`;
 - Inserted video of simulated motion.

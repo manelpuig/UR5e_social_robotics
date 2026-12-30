@@ -27,11 +27,53 @@ The Teacher PC has two network interfaces.
 | Session | Student request | Teacher execution |
 |---|---|---|
 | [Python sockets](3a_Python_Sockets_Session.md) | Send the complete YAML over TCP port `5000` and receive `OK` or `ERROR`. | Simulate in RoboDK or send URScript to the robot on TCP port `30002`. |
-| [ROS 2](4a_ROS2_Session.md) | Publish the motion name on `/social_behavior`. The Behavior Manager calls `/ur5e/run_sequence`. | Load the copied YAML and run it with MoveIt 2 and the UR driver. |
+| [4a · ROS 2](4a_ROS2_Session.md) | Publish `handshake_moveit` on `/social_behavior`. | The gesture server reads the matching YAML on the Teacher PC. |
+| [4b · Face and voice](4b_Face_and_Voice_HRI_ROS2_Demo.md) | Speak **robot handshake** at the Teacher PC. | The local gesture manager maps `handshake` to `handshake_moveit.yaml`. |
 
 For ROS 2, match the Teacher's `ROS_DOMAIN_ID` to the selected Student PC
 (group 1–4). DDS uses domain-dependent UDP ports. A domain groups discovery,
 and access to real-robot control is reserved for the Teacher PC.
+
+## Two routes to the same gesture
+
+### 4a · Classroom client and server
+
+```mermaid
+flowchart TD
+    A["Student · /social_behavior"] --> B["ur5e_gesture_client"]
+    B -->|"/ur5e/run_gesture"| C["Teacher · ur5e_gesture_server"]
+    C --> D["ur5e_gesture"]
+```
+
+The service uses `ur5e_interfaces/srv/RunGesture`. The client sends the file
+stem. Copy the YAML to the server's `gestures_dir` first. Check the client log
+for success or failure. The result topic carries the gesture name in either case.
+
+### 4b · Local voice and face demo
+
+```mermaid
+flowchart TD
+    A["Voice interpreter"] -->|"/social_behavior/request"| B["Face verification"]
+    B -->|"/social_behavior"| C["gesture_manager_node"]
+    C --> D["ur5e_gesture"]
+```
+
+Stop the 4a client and server before starting 4b. Both routes subscribe to
+`/social_behavior`. Direct publication bypasses the voice and face checks.
+
+### Motion execution
+
+Both routes use [ur5e_gesture_control](../src/ur5e_gesture_control/README.md).
+Each YAML step selects a motion type.
+
+| Type | How the robot reaches the pose |
+|---|---|
+| `moveJ` | IK and direct joint interpolation. No path collision check. |
+| `moveL` | Cartesian path with collision checking against the planning scene. |
+| `planned` | IK followed by joint-space planning with MoveIt 2. |
+
+The [kinematics exercises](Files/References/UR5e_Control_and_Kinematics.md)
+run independently of both gesture routes. Session 5 is pending redesign.
 
 ## Shared testing procedure
 
@@ -41,7 +83,7 @@ Verify these motions in this order:
 2. `give5`;
 3. the new motion prepared at home (`<motion_name>`).
 
-First run the three motions in simulation. Then run them on the real UR5e in the same order.
+For 4a, append `_moveit` to each name. First run the three motions in simulation. Then run them on the real UR5e in the same order.
 
 Before a real test, the instructor reviews every pose and trajectory for
 workspace, collision and joint-limit risks. Confirm the TCP and payload, keep

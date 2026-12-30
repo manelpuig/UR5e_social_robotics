@@ -54,13 +54,13 @@
   has been planned or collision-checked by MoveIt 2.
 
 Use the [ROS 2 setup guide](Files/References/UR5e_ROS2_Setup.md) to prepare the
-environment. Complete the [local fake-hardware simulation](1_Project_Presentation.md#session-2---ubuntu-2204-vs-code-and-ros-2-humble)
+environment. Complete the [local fake-hardware simulation](1a_Project_Presentation.md#session-2---ubuntu-2204-vs-code-and-ros-2-humble)
 before working with both PCs in the [classroom](2_UR5e_Classroom_Architecture.md).
 
 ## Define your social movement
 
 Copy `handshake_moveit.yaml` from [the example gestures](../src/ur5e_gesture_control/motions/)
-and paste it with a new name to `src/ur5e_gesture_control/motions/<motion_name>.yaml`. Use a lowercase name
+to `src/ur5e_gesture_control/motions/<motion_name>_moveit.yaml`. Use a lowercase name
 without spaces. ROS 2 looks up the filename using the requested motion name,
 without the `.yaml` extension.
 
@@ -76,7 +76,8 @@ common:
   max_velocity: 0.1
   max_acceleration: 0.1
   ik_timeout_sec: 1.0
-  print_joints: true
+  cartesian_step_m: 0.01
+  max_joint_step_rad: 0.3
 
 steps:
   - name: home_start
@@ -92,7 +93,7 @@ steps:
 - `motion_type` is `moveJ`, `moveL`, or `planned`.
 - `target_xyz` is the position in millimetres in `target_frame`, normally `table`.
 - `target_rpy` is roll, pitch and yaw in degrees.
-- `duration` is the movement time in seconds. Optional `sleep_after` is the pause in seconds.
+- `duration` sets the time for `moveJ` only. MoveIt times the other paths. Optional `sleep_after` is the pause in seconds.
 - `seed_from_joint_states: true` uses the current joint state as the starting point for inverse kinematics. When supplying `seed_joints`, give six joint angles in degrees.
 
 Add the intermediate and final poses under `steps`. Keep the start and end
@@ -161,11 +162,11 @@ source install/setup.bash
 
 The Teacher server reads gestures from the Teacher workspace source directory.
 On the Student PC, copy the gesture file to that directory (change the group
-name and the Teacher username/path if required):
+name and the Teacher username/path if required). This example uses `wave_moveit.yaml` and the Teacher's Desktop checkout mounted by Docker:
 
 ```bash
-scp ~/Desktop/UR5e_social_robotics/src/ur5e_gesture_control/motions/<motion_name>_moveit.yaml \
-  biorob@192.168.1.5:/home/biorob/UR5e_social_robotics/src/ur5e_gesture_control/motions/
+scp ~/UR5e_social_robotics/src/ur5e_gesture_control/motions/wave_moveit.yaml \
+  biorob@192.168.1.5:/home/biorob/Desktop/UR5e_social_robotics/src/ur5e_gesture_control/motions/
 ```
 
 The file is read at request time, so copying it does not require a build. Use a
@@ -195,7 +196,7 @@ ros2 launch ur_moveit_config ur_moveit.launch.py \
 
 Teacher terminal 3: start the Teacher-side gesture launch. It publishes the
 required `base_link` to `table` transform and starts the gesture service.
-`execute:=false` plans and visualizes only. The launch already knows the
+`execute:=false` previews the gesture. For `moveJ` it checks the IK endpoint only. The launch already knows the
 Teacher gestures directory; the Student sends only a gesture name.
 
 ```bash
@@ -234,7 +235,9 @@ ros2 topic pub --once /social_behavior std_msgs/msg/String \
 ```
 
 Wait for the client to report a completed gesture before sending the next one.
-Check that every planned motion succeeds in RViz. Stop all fake-hardware nodes before the real test.
+Check that every planned motion succeeds in RViz. To test full execution in simulation, keep the fake driver running, stop the
+preview server and restart it with `execute:=true`. Repeat the requests one at a time.
+Stop all fake-hardware nodes before the real test.
 
 ## 4. Real UR5e
 
@@ -264,4 +267,4 @@ ros2 service type /ur5e/run_gesture
 ros2 interface show ur5e_interfaces/srv/RunGesture
 ```
 
-Continue with [face and voice HRI in ROS 2](4b_Face_and_Voice_HRI_ROS2_Demo.md).
+Stop the student client and the teacher gesture server before switching to local HRI. Continue with [face and voice HRI in ROS 2](4b_Face_and_Voice_HRI_ROS2_Demo.md).

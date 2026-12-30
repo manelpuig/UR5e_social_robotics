@@ -22,6 +22,11 @@ workspace and access to the camera and audio devices.
 
 ### Nodes and topics
 
+Stop the 4a client and server first. This demo runs locally on the Teacher PC.
+The manager listens on `/social_behavior` and starts `ur5e_gesture` directly.
+For example, send `handshake` here. In 4a the remote client expects `handshake_moveit`.
+Use direct topic tests only with fake hardware because they bypass face verification.
+
 ```mermaid
 flowchart TD
     Mic[Microphone] --> Voice[voice_node]
@@ -342,12 +347,12 @@ for the YAML format and planning scene.
 
 ## 5. Add a new motion with its own voice command
 
-Use the same command name in both nodes. In this example, **robot hello**
+The repository already includes the hello example. Use it as a template and avoid adding duplicate entries. In this example, **robot hello**
 triggers the command `hello`, which selects `hello_moveit.yaml`.
 
 ### Add the motion YAML
 
-Save [`hello_moveit.yaml`](../src/ur5e_gesture_control/motions/hello_moveit.yaml)
+Inspect [`hello_moveit.yaml`](../src/ur5e_gesture_control/motions/hello_moveit.yaml)
 in `src/ur5e_gesture_control/motions/`. For a new motion, copy
 `my_gesture_moveit.yaml` to a new filename and adapt the sequence using the
 [gesture control README](../src/ur5e_gesture_control/README.md).
