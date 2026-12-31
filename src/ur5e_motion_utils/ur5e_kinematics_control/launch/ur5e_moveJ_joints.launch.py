@@ -19,7 +19,7 @@ def generate_launch_description():
             "controller_topic",
             default_value="/scaled_joint_trajectory_controller/joint_trajectory"
         ),
-        DeclareLaunchArgument("base_frame", default_value="base_link"),
+        DeclareLaunchArgument("base_frame", default_value="base"),
         DeclareLaunchArgument("tcp_frame", default_value="tool0"),
         DeclareLaunchArgument("tf_timeout_sec", default_value="2.0"),
 
